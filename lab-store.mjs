@@ -65,9 +65,14 @@ export function labStore(root, data, writeAtomic) {
     if (!name || name.length > 60) fail('저장 이름은 1~60자로 입력해 주세요.');
     const id = randomUUID();
     const stage = fs.mkdtempSync(path.join(root, 'saving-'));
-    copyState(data, stage);
-    describe(stage, name, body.settings, sentences);
-    fs.renameSync(stage, path.join(folder('snapshots'), id));
+    try {
+      copyState(data, stage);
+      describe(stage, name, body.settings, sentences);
+      fs.renameSync(stage, path.join(folder('snapshots'), id));
+    } catch (e) { // 복사 도중 실패하면 반쯤 복사된 임시 폴더를 남기지 않음
+      fs.rmSync(stage, { recursive: true, force: true });
+      throw e;
+    }
     return { id };
   }
   function restore(id, next) {

@@ -174,3 +174,12 @@ test('화면 보안 규칙(CSP): 스크립트는 앱 파일만, 연결은 이 �
   for (const f of ['index.html', 'print.html']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public', f), 'utf8'), /<script(?![^>]*\bsrc=)[^>]*>/);
   assert.equal((await call('POST', '/api/csp-report', { 'csp-report': { 'violated-directive': 'script-src', 'blocked-uri': 'inline' } })).status, 200);
 });
+
+test('글이 아닌 값은 거부 — 붙여넣기 null · 발음 객체', async () => {
+  const before = (await ok('GET', `/api/day/${DATE}`)).sentences.length;
+  const r = await call('POST', `/api/day/${DATE}/import`, { text: null });
+  assert.equal(r.status, 400);
+  assert.equal((await call('POST', `/api/day/${DATE}/import`, { text: 123 })).status, 400);
+  assert.equal((await ok('GET', `/api/day/${DATE}`)).sentences.length, before);
+  assert.equal((await call('PUT', '/api/pron', { surface: ['a'], rom: {} })).status, 400);
+});

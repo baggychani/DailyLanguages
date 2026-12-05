@@ -931,7 +931,7 @@ route('GET', '/api/day/:date', ({ date }) => {
 route('POST', '/api/day/:date/import', ({ date }, body) => {
   if (!isDate(date)) throw httpErr(400, 'bad date');
   if (date > lastOpenStr()) throw httpErr(400, '미래 날짜에는 문장을 넣을 수 없어요.');
-  const rows = parsePaste(body.text).filter((r) => r.ko || r.hi);
+  const rows = parsePaste(typeof body.text === 'string' ? body.text : '').filter((r) => r.ko || r.hi);
   if (!rows.length) throw httpErr(400, '붙여넣은 문장이 없어요.');
   tx(() => {
     let pos = Q.maxPos.get(date).m;
@@ -1437,6 +1437,7 @@ route('GET', '/api/vocab', () => {
 });
 
 route('PUT', '/api/pron', (_, body) => {
+  if (typeof body.surface !== 'string' || (body.rom != null && typeof body.rom !== 'string')) throw httpErr(400, '발음 값을 확인해 주세요.');
   const surface = cut(String(body.surface || '').trim(), LIM.gloss);
   const rom = cut(String(body.rom || '').trim(), LIM.rom);
   if (!surface) throw httpErr(400, 'surface 없음');
@@ -1921,10 +1922,12 @@ if (LAB) {
         throw httpErr(500, '가상 사용자를 만들지 못했어요. 현재 기록은 그대로예요.');
       }
     }
-    fs.mkdirSync(path.join(next, 'pdf'), { recursive: true });
-    writeAtomic(path.join(next, 'config.json'), JSON.stringify(config));
     const archive = path.join(previous, stamp() + '-' + randomUUID());
-    store.describe(DATA, settings ? '불러오기 전' : spec ? '사용자 교체 전' : '초기화 전', body.settings, total());
+    try {
+      fs.mkdirSync(path.join(next, 'pdf'), { recursive: true });
+      writeAtomic(path.join(next, 'config.json'), JSON.stringify(config));
+      store.describe(DATA, settings ? '불러오기 전' : spec ? '사용자 교체 전' : '초기화 전', body.settings, total());
+    } catch (e) { fs.rmSync(next, { recursive: true, force: true }); throw e; } // 임시 폴더를 남기지 않음
     if (SYNC.on) { // 연동 중이면 내려놓고 끊음 (새 테스트 기록은 이 컴퓨터에만)
       release();
       try { fs.rmSync(deviceFile(), { force: true }); } catch {}
@@ -1936,6 +1939,7 @@ if (LAB) {
       try { fs.renameSync(next, DATA); }
       catch (e) { fs.renameSync(archive, DATA); throw e; }
     } catch {
+      fs.rmSync(next, { recursive: true, force: true }); // 못 바꾼 새 기록 임시 폴더는 지움 (현재 기록은 제자리)
       if (!NEED_PICK) openSafe();
       throw httpErr(409, '열어 둔 테스트 파일을 닫고 다시 시도해 주세요.');
     }
