@@ -9,7 +9,7 @@
 //   link 단어들 -> 단어들 label="주어"     화살표 ->  <-  <->  --
 //   memo "한 줄"  또는  memo """ … """   메모. 안의 {단어}는 칩, {2:단어}는 2번 문장 단어 칩
 //                                         글씨: **굵게** *기울임* __밑줄__ ==형광펜==
-//                                         줄 맨 앞 "- " 글머리, -> 화살표, cf. ex. 강조 (글자 그대로는 앞에 \)
+//                                         줄 맨 앞 "- " 글머리, -> 화살표, cf. ex. 강조 (글자 그대로는 앞에 \) · 메모 안 글자 그대로의 { 는 \{…}
 //   pron 단어 로마자                       로마자 발음 고치기 (그 단어가 나오는 모든 문장)
 //   cut "मुझे सुबह की चाय / बहुत पसंद है"    끊어 읽기. 문장(또는 일부)에 / 를 끼워 씀
 //
@@ -37,6 +37,8 @@ const CMDS = {
 };
 
 const norm = (s) => String(s).normalize('NFC').replace(/[‌‍]/g, '');
+/** 오류에 붙이는 그 줄 원문: 앞뒤 공백 없이, 40자 넘으면 …로 자름 */
+const excerpt = (s) => { const a = [...String(s).trim()]; return a.length > 40 ? a.slice(0, 40).join('') + '…' : a.join(''); };
 const fail = (msg) => { throw Object.assign(new Error(msg), { dh: true }); };
 // 앞의 \ 는 "칩 아님" (글자 그대로 {…}). 내보낼 때 글자 그대로의 {…} 앞에 \ 를 붙임
 const MEMO_CHIPS = new RegExp('(\\\\)?(?:' + CHIP_RE.source + '|\\{([^{}\\n]+)\\})', 'g');
@@ -376,7 +378,7 @@ export function parseCode(code, sentences, opt = {}) {
       }
     } catch (e) {
       if (!e.dh) throw e;
-      errors.push({ line: at, msg: e.message });
+      errors.push({ line: at, msg: `${e.message} ← ${excerpt(line)}` });
     }
   }
   return {

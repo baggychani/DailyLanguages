@@ -129,3 +129,23 @@ test('stressIndex: 스페인어 강세 모음 위치', async () => {
   }
   assert.equal(stressIndex('aeropuerto'), 6); // puer의 e
 });
+
+test('표시 코드: 오류 메시지에 그 줄 원문이 붙고 40자에서 잘림', () => {
+  const s = full();
+  const e1 = parseCode('sentence 1\n  word 없는단어 gloss="x"  ', [s]).errors[0];
+  assert.match(e1.msg, /"없는단어": 1번 문장에 없어요/);
+  assert.ok(e1.msg.endsWith('← word 없는단어 gloss="x"'));
+  const long = 'word ' + 'ग'.repeat(60) + ' gloss="x"';
+  const e2 = parseCode(`sentence 1\n${long}`, [s]).errors[0];
+  assert.ok(e2.msg.endsWith('← ' + long.slice(0, 40) + '…'));
+});
+
+test('표시 코드: 여러 줄 메모 뒤의 오류 줄 번호가 맞음', () => {
+  const s = full();
+  const code = 'sentence 1\nmemo """\n첫 줄\n둘째 줄\n"""\nword 없는단어 gloss="x"';
+  const r = parseCode(code, [s]);
+  assert.equal(r.errors.length, 1);
+  assert.equal(r.errors[0].line, 6);
+  const r2 = parseCode('sentence 1\nmemo """\n아직 안 닫힘\n', [s]);
+  assert.equal(r2.errors[0].line, 2);
+});
