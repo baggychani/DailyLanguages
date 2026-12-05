@@ -35,7 +35,7 @@ export async function loadProfile(api) {
 }
 
 function deviceRow(d, current) {
-  const [type, image] = devices[d.type];
+  const [type, image] = devices[d.type] || devices.desktop; // 다른 컴퓨터(새 버전)가 쓴 모르는 종류여도 화면이 멈추지 않게
   const when = current ? '' : ' · 마지막 사용 ' + new Date(d.at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
   return `<div class="device-row">${image}<div><strong>${esc(d.name)}</strong><small>${type}${when}</small></div>
     ${current ? '<span>이 기기</span><button class="btn ghost" type="button" data-edit>수정</button>' : ''}</div>`;

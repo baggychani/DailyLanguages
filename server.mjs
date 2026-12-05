@@ -369,6 +369,8 @@ function initSchema(db, L) {
     `);
   }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_audio_file ON audio(file)`);
+  // 남이 만든 기록 파일(불러오기·연동)에 ../ · 드라이브 · 폴더가 낀 TTS 파일 이름이 있으면 그 줄만 지움 (다른 폴더 파일을 읽거나 지우지 못하게)
+  db.prepare(`DELETE FROM audio WHERE file LIKE '%/%' OR file LIKE '%\\%' OR file LIKE '%:%' OR file LIKE '%..%' OR file LIKE '.%'`).run();
   // 예전 DB: kind 목록에 clause가 없으면 표를 새로 만들어 옮김 (CHECK는 고칠 수 없어서)
   if (!String(db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'marks'`).get()?.sql).includes("'clause'")) {
     db.exec(`
@@ -1435,7 +1437,7 @@ route('GET', '/api/vocab', () => {
 });
 
 route('PUT', '/api/pron', (_, body) => {
-  const surface = String(body.surface || '').trim();
+  const surface = cut(String(body.surface || '').trim(), LIM.gloss);
   const rom = cut(String(body.rom || '').trim(), LIM.rom);
   if (!surface) throw httpErr(400, 'surface 없음');
   rom ? Q.pronSet.run(surface, rom) : Q.pronDel.run(surface); // 빈 값 = 자동 변환으로 되돌림

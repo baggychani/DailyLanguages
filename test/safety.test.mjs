@@ -142,3 +142,19 @@ test('다른 언어 파일이 이 자리에 들어오면 열지 않음 → 같�
   assert.equal((await s.call('GET', '/api/recover')).json.backup.name, 'DailyHindi-2026-10-03.db');
   s.stop();
 });
+
+test('남이 만든 기록 파일의 TTS 파일 이름이 ../ 면 열 때 지움 (다른 폴더 파일을 읽거나 지우지 못하게)', async () => {
+  const data = tmp('audiopath');
+  const file = path.join(data, 'hindi.db');
+  oldDb(file);
+  const d = new DatabaseSync(file);
+  d.exec(`CREATE TABLE audio (sentence_id INTEGER NOT NULL, voice TEXT NOT NULL CHECK (voice IN ('m','f','g')), file TEXT NOT NULL, speaker TEXT NOT NULL DEFAULT '', rate TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', bytes INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), PRIMARY KEY (sentence_id, voice));
+    INSERT INTO audio (sentence_id, voice, file) VALUES (1, 'f', '../../secret.mp3'), (1, 'm', '261203-1_hi_m_ok.mp3');`);
+  d.close();
+  const s = await start(data);
+  s.stop();
+  await new Promise((r) => setTimeout(r, 500));
+  const c = new DatabaseSync(file);
+  assert.deepEqual(c.prepare('SELECT file FROM audio').all().map((r) => r.file), ['261203-1_hi_m_ok.mp3']);
+  c.close();
+});

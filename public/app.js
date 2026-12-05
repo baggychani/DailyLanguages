@@ -1608,7 +1608,7 @@ async function openPop(sid, idx, el) {
     `<div class="lbl" style="margin:0"><span>이전에 표시한 기록</span></div>` +
     items.map((it, i) => ({ it, i }))
       .filter(({ it }) => { const k = `${it.gender}|${it.gloss}`; if (seen.has(k)) return false; seen.add(k); return true; })
-      .map(({ it, i }) => `<button data-i="${i}">${it.gender ? `<span class="g g-${it.gender}">${it.gender}</span>` : ''}${esc(it.gloss || '(뜻 없음)')}<span class="when">${fmtDate(it.date, 'short')} · 적용</span></button>`)
+      .map(({ it, i }) => `<button data-i="${i}">${it.gender ? `<span class="g g-${esc(it.gender)}">${esc(it.gender)}</span>` : ''}${esc(it.gloss || '(뜻 없음)')}<span class="when">${fmtDate(it.date, 'short')} · 적용</span></button>`)
       .join('');
   $$('#popSugg button').forEach((b) => b.addEventListener('click', () => {
     const it = items[Number(b.dataset.i)];
