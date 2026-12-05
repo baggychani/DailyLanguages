@@ -4,6 +4,7 @@
 // 한 줄에 명령 하나. 빈 줄과 # 으로 시작하는 줄은 무시
 //   sentence 2                          이 아래는 2번 문장 (문장 하나만 고칠 때는 생략 가능)
 //   word चाय g=f gloss="차" tag="…" note="…"  단어 성별·뜻·태그·메모 (g=- 는 성별 지우기, 태그는 쉼표로 여러 개)
+//   word போகிறேன் parts="போ=가다 | கிற=현재 | ஏன்"  형태소 나누기 (형태=뜻, 뜻은 없어도 됨. parts="" 는 지우기)
 //   phrase "पसंद है" gloss="좋아하다"       구 (뜻·태그·메모)
 //   hl 단어들 color=y|g|p|o · ul 단어들 · strike 단어들 · circle "이어진 단어" · clause "이어진 단어" (절 괄호)
 //   link 단어들 -> 단어들 label="주어"     화살표 ->  <-  <->  --
@@ -19,13 +20,13 @@
 //   "a b c"    이어진 단어들 (뒤에 #2 를 붙이면 두 번째로 나오는 곳)   a..c 도 같음
 //   a + b      떨어진 단어 묶음
 
-import { wordsOf, chipMarkup, CHIP_RE, tagList } from './shared.js';
+import { wordsOf, chipMarkup, CHIP_RE, tagList, partList, partsStr } from './shared.js';
 
 export const KIND_LABEL = { hl: '형광펜', ul: '밑줄', circle: '동그라미', strike: '취소선', clause: '절 괄호' };
 const COLORS = { y: 'y', g: 'g', p: 'p', o: 'o', yellow: 'y', green: 'g', pink: 'p', orange: 'o', 노랑: 'y', 초록: 'g', 분홍: 'p', 주황: 'o' };
 const DIRS = { '->': 'fwd', '<-': 'back', '<->': 'both', '--': 'none' };
 const ARROW = Object.fromEntries(Object.entries(DIRS).map(([k, v]) => [v, k]));
-const KEYS = { g: 'g', gender: 'g', 성별: 'g', gloss: 'gloss', 뜻: 'gloss', note: 'note', 메모: 'note', color: 'color', c: 'color', 색: 'color', label: 'label', 라벨: 'label', rom: 'rom', tag: 'tag', tags: 'tag', 태그: 'tag', lemma: 'lemma', 원형: 'lemma', to: 'to', from: 'from', style: 'style', 선: 'style', vocab: 'vocab', 단어장: 'vocab' };
+const KEYS = { g: 'g', gender: 'g', 성별: 'g', gloss: 'gloss', 뜻: 'gloss', note: 'note', 메모: 'note', color: 'color', c: 'color', 색: 'color', label: 'label', 라벨: 'label', rom: 'rom', tag: 'tag', tags: 'tag', 태그: 'tag', lemma: 'lemma', 원형: 'lemma', parts: 'parts', 형태소: 'parts', to: 'to', from: 'from', style: 'style', 선: 'style', vocab: 'vocab', 단어장: 'vocab' };
 /** vocab=no → 단어장에서 뺌 (단어), vocab=yes → 단어장에 넣음 (구는 기본이 안 넣음) */
 const NOVOCAB = (v) => { const x = String(v).trim().toLowerCase(); if (['no', 'off', 'n', '0', 'x', '아니오', '안함', '빼기'].includes(x)) return true; if (['yes', 'on', 'y', '1', 'o', '예', '넣기', ''].includes(x)) return false; return null; };
 const PH_WORDS = new Set(['phrase', '구']);
@@ -341,8 +342,9 @@ export function parseCode(code, sentences, opt = {}) {
         if ('lemma' in kv) w.lemma = kv.lemma.trim();
         if ('note' in kv) w.note = kv.note.trim();
         if ('tag' in kv) w.tags = tagList(kv.tag);
+        if ('parts' in kv) w.parts = partsStr(partList(kv.parts)); // 빈 값이면 지우기
         if ('vocab' in kv) { w.novocab = NOVOCAB(kv.vocab); if (w.novocab == null) fail('vocab은 no(단어장에서 빼기)나 yes예요'); }
-        if (!('g' in kv || 'gloss' in kv || 'note' in kv || 'tag' in kv || 'lemma' in kv)) fail('g, gloss, lemma, tag, note 중 하나는 있어야 해요');
+        if (!('g' in kv || 'gloss' in kv || 'note' in kv || 'tag' in kv || 'lemma' in kv || 'parts' in kv)) fail('g, gloss, lemma, tag, parts, note 중 하나는 있어야 해요');
         B.words.set(w.idx, w);
       } else if (cmd === 'phrase') {
         if (r.idxs.length < 2 || !contiguous(r.idxs)) fail('phrase는 이어진 단어 두 개 이상이에요');
@@ -404,7 +406,7 @@ function canon(x) {
     else for (const i of idxs) pen.set(`${m.kind}${i}`, m.color || '');
   }
   return {
-    words: x.words.map((w) => `${w.idx}|${w.gender || ''}|${w.gloss || ''}|${w.lemma || ''}|${tagList(Array.isArray(w.tags) ? w.tags.join(',') : w.tags).join(',')}|${w.note || ''}|${w.novocab ? 1 : 0}`).sort(),
+    words: x.words.map((w) => `${w.idx}|${w.gender || ''}|${w.gloss || ''}|${w.lemma || ''}|${tagList(Array.isArray(w.tags) ? w.tags.join(',') : w.tags).join(',')}|${partsStr(partList(w.parts))}|${w.note || ''}|${w.novocab ? 1 : 0}`).sort(),
     phrases: x.phrases.map((p) => `${p.a}-${p.b}|${p.gloss || ''}|${tagList(Array.isArray(p.tags) ? p.tags.join(',') : p.tags).join(',')}|${p.note || ''}|${p.vocab ? 1 : 0}`).sort(),
     pen: [...[...pen].map(([k, c]) => `${k}${c}`), ...[...circles].map((c) => `o${c}`)].sort(),
     links: x.links.map((l) => `${l.a.join(',')}>${l.b.join(',')}|${l.dir}|${l.label || ''}|${l.aPh ? 1 : 0}${l.bPh ? 1 : 0}|${l.style || ''}`).sort(),
@@ -422,11 +424,11 @@ export function planApply(sentences, blocks, pron = {}) {
   return blocks.map((b) => {
     const s = sentences.find((x) => x.id === b.sid);
     const before = canon({
-      words: (s.words || []).filter((w) => w.gender || w.gloss || w.note || w.lemma || tagList(w.tags).length), phrases: s.phrases || [],
+      words: (s.words || []).filter((w) => w.gender || w.gloss || w.note || w.lemma || tagList(w.tags).length || partList(w.parts).length), phrases: s.phrases || [],
       marks: s.marks || [], links: s.links || [], breaks: s.breaks || [], note: s.note,
     });
     const after = canon({
-      words: b.words.filter((w) => w.gender || w.gloss || w.note || w.lemma || w.tags?.length), phrases: b.phrases.filter((p) => p.gloss || p.note || p.tags?.length),
+      words: b.words.filter((w) => w.gender || w.gloss || w.note || w.lemma || w.tags?.length || w.parts), phrases: b.phrases.filter((p) => p.gloss || p.note || p.tags?.length),
       marks: b.marks, links: b.links, breaks: b.breaks, note: b.memo ?? '',
     });
     const parts = Object.keys(KIND_NAME)
@@ -484,6 +486,7 @@ export function toCode(sentences, only = null, opt = {}) {
       if (a.gloss) kv.push(`gloss=${quote(a.gloss)}`);
       if (a.lemma) kv.push(`lemma=${quote(a.lemma)}`);
       if (tagList(a.tags).length) kv.push(`tag=${quote(tagList(a.tags).join(', '))}`);
+      if (partList(a.parts).length) kv.push(`parts=${quote(partsStr(partList(a.parts), ' | '))}`);
       if (a.note) kv.push(`note=${quote(a.note)}`);
       if (kv.length && a.novocab) kv.push('vocab=no');
       if (kv.length) L.push(`word ${w.ref(a.idx)} ${kv.join(' ')}`);
@@ -534,7 +537,9 @@ sentence 2                                  이 아래는 2번 문장
 ${L.gender ? 'word 단어 g=m gloss="뜻" lemma="원형" tag="태그" note="설명"  단어 성별(m/f)·뜻·원형·태그·메모. 필요한 것만 써도 됨' : 'word 단어 gloss="뜻" lemma="원형" tag="태그" note="설명"      단어 뜻·원형·태그·메모. 필요한 것만 써도 됨'}
                                             원형: 활용된 단어의 사전형 (${E.lemmaWord} → ${E.lemma}). 단어장은 원형으로 묶임. 그대로면 안 씀
                                             태그: 형태·문법 같은 아주 짧은 꼬리표 (${L.tagHint}). 하나에 한 단어, 쉼표로 여러 개
-phrase "단어 단어" gloss="뜻" tag="태그" note="설명"  이어진 여러 단어(구·숙어)의 뜻·태그
+${L.parts ? `word 단어 parts="형태=뜻 | 형태=뜻 | 형태"          형태소 나누기: 붙으면서 모양이 바뀐 단어를 형태소로 (${E.partsWord} → ${partsStr(partList(E.parts), ' | ')})
+                                            형태는 형태소 원래 모양, 뜻은 짧게(없어도 됨). parts="" 는 지우기
+` : ''}phrase "단어 단어" gloss="뜻" tag="태그" note="설명"  이어진 여러 단어(구·숙어)의 뜻·태그
 hl 단어들 color=y                             형광펜 (y 노랑, g 초록, p 분홍, o 주황)
 ul 단어들                                     밑줄
 circle "이어진 단어"                          동그라미
@@ -570,7 +575,8 @@ export function exampleCode(L) {
 sentence 1
 # 단어
 word ${E.word}${L.gender ? ` g=${E.g}` : ''} gloss="${E.gloss}"
-word ${E.tagWord} gloss="${E.tagGloss}" tag="${E.tag}"
+word ${E.tagWord} gloss="${E.tagGloss}" tag="${E.tag}"${L.parts ? `
+word ${E.partsWord} parts="${partsStr(partList(E.parts), ' | ')}"` : ''}
 # 구와 펜
 phrase "${E.phrase}" gloss="${E.phraseGloss}"
 hl "${E.span}" color=g
@@ -617,7 +623,7 @@ export function promptFor(sentences, only, pron, L, known) {
 ${WRITE_RULES}
 ${L.gender ? '- 명사는 성별(g=m/f)을 꼭 적어 줘.\n' : ''}- 활용된 단어는 사전형을 lemma로 (메모가 아니라 lemma 칸에).
 - 뜻이 아닌 형태·문법 정보(${L.tagHint})는 gloss가 아니라 tag로.
-- 단어는 문장에 쓰인 글자 그대로 쓰고, 헷갈리면 @번호를 써.
+${L.parts ? `- 형태소가 여럿 붙어 모양이 바뀐 단어는 parts로 나눠 줘 (예: word ${L.ex.partsWord} parts="${partsStr(partList(L.ex.parts), ' | ')}"). 단순한 단어에는 쓰지 마.\n` : ''}- 단어는 문장에 쓰인 글자 그대로 쓰고, 헷갈리면 @번호를 써.
 - 적용하면 이 코드가 그 문장의 표시 전체가 돼(코드에 없는 표시는 지워져). 지금 표시 중 남길 것도 빠짐없이 다시 써 줘.
 
 ${specFor(L)}

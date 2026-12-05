@@ -7,7 +7,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { wordsOf, parsePaste, todayStr, lastOpenStr, remapNoteChips, tagList, noteToPlain, esc, VERSION, validDisplayName } from './public/shared.js';
+import { wordsOf, parsePaste, todayStr, lastOpenStr, remapNoteChips, tagList, partList, partsStr, noteToPlain, esc, VERSION, validDisplayName } from './public/shared.js';
 import { parseCode } from './public/dhcode.js';
 import { LANGS, LANG_IDS, langOf, foldKey, APP_NAME } from './public/lang.js';
 import { createChatGPT, AiError, CALLBACK_PATH, browserCandidates } from './chatgpt.mjs';
@@ -302,6 +302,7 @@ function initSchema(db, L) {
   addCol('sentences', 'breaks', `TEXT NOT NULL DEFAULT ''`); // 끊어 읽기 "3:1,7:1" = 3번·7번 단어 뒤 /
   addCol('sentences', 'saved_at', 'TEXT'); // 즐겨찾기
   addCol('words', 'tags', `TEXT NOT NULL DEFAULT ''`); // 태그 (쉼표로 이은 짧은 꼬리표. 예: 사격,복수)
+  addCol('words', 'parts', `TEXT NOT NULL DEFAULT ''`); // 형태소 나누기 "போ=가다|கிற=현재|ஏன்" (뜻은 없어도 됨)
   // 원형 칸 다시 씀: 예전에 메모로 옮겨 두었던 "원형: …" 줄을 원형 칸으로 되돌림 (파일마다 한 번, user_version 1)
   if (db.prepare('PRAGMA user_version').get().user_version < 1) {
     const up = db.prepare(`UPDATE words SET lemma = ?, note = ? WHERE id = ?`);
@@ -446,7 +447,7 @@ function prepareQueries(db) {
     saved: db.prepare(`SELECT id, date, pos, ko, hi FROM sentences WHERE saved_at IS NOT NULL ORDER BY saved_at DESC, id DESC`),
     save: db.prepare(`UPDATE sentences SET saved_at = COALESCE(saved_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ? RETURNING saved_at`),
     unsave: db.prepare(`UPDATE sentences SET saved_at = NULL WHERE id = ? RETURNING saved_at`),
-    words: db.prepare(`SELECT idx, surface, lemma, gender, gloss, note, tags, novocab FROM words WHERE sentence_id = ? ORDER BY idx`),
+    words: db.prepare(`SELECT idx, surface, lemma, gender, gloss, note, tags, parts, novocab FROM words WHERE sentence_id = ? ORDER BY idx`),
     before: db.prepare(`SELECT COUNT(*) AS c FROM sentences WHERE date < ?`),
     daysBefore: db.prepare(`SELECT COUNT(DISTINCT date) AS c FROM sentences WHERE date < ?`),
     maxPos: db.prepare(`SELECT COALESCE(MAX(pos), 0) AS m FROM sentences WHERE date = ?`),
@@ -466,10 +467,10 @@ function prepareQueries(db) {
     wordGet: db.prepare(`SELECT id FROM words WHERE sentence_id = ? AND idx = ?`),
     wordDel: db.prepare(`DELETE FROM words WHERE sentence_id = ? AND idx = ?`),
     wordUpsert: db.prepare(`
-      INSERT INTO words (sentence_id, idx, surface, lemma, gender, gloss, note, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO words (sentence_id, idx, surface, lemma, gender, gloss, note, tags, parts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (sentence_id, idx) DO UPDATE SET
         surface = excluded.surface, lemma = excluded.lemma, gender = excluded.gender, gloss = excluded.gloss,
-        note = excluded.note, tags = excluded.tags, updated_at = datetime('now','localtime')`),
+        note = excluded.note, tags = excluded.tags, parts = excluded.parts, updated_at = datetime('now','localtime')`),
     knownRows: db.prepare(`
       SELECT w.surface, w.lemma, w.gloss FROM words w JOIN sentences s ON s.id = w.sentence_id
       WHERE w.gloss <> '' AND w.novocab = 0
@@ -521,7 +522,7 @@ function openSafe() {
 if (!CFG.dataDir && !NEED_PICK) openSafe(); // 기기 연동 중이면 처음 쓸 때 사용 중 표시를 확인하고 엶
 
 // 글자 수 제한 (터무니없이 큰 값이 저장되지 않게)
-const LIM = { gloss: 120, note: 20000, sent: 2000, memo: 50000, rom: 100 };
+const LIM = { gloss: 120, note: 20000, sent: 2000, memo: 50000, rom: 100, part: 40 };
 const cut = (v, n) => String(v ?? '').slice(0, n);
 
 const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
@@ -536,11 +537,14 @@ function renumber(date) {
 const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : String(v ?? '').split(','))
   .map((t) => String(t).replace(/[,\s]+/g, ' ').trim().slice(0, 20)).filter(Boolean))].slice(0, 6).join(',');
 
-/** 단어 표시 비교용: 저장할 때와 같은 방식으로 다듬은 [성별, 뜻, 메모, 태그] */
+/** 형태소 나누기 → 저장 형식 "போ=가다|கிற=현재|ஏன்" (조각 앞뒤 공백·빈 조각 뺌, 최대 12조각, 형태·뜻 각 40자) */
+const cleanParts = (v) => partsStr(partList(v).map((p) => ({ form: cut(p.form, LIM.part).trim(), gloss: cut(p.gloss, LIM.part).trim() })));
+
+/** 단어 표시 비교용: 저장할 때와 같은 방식으로 다듬은 [성별, 뜻, 메모, 태그, 원형, 형태소] */
 const wordKey = (w, surface = '') => {
   const lemma = cut(String(w.lemma || '').trim(), LIM.gloss);
   return JSON.stringify([w.gender === 'm' || w.gender === 'f' ? w.gender : null,
-    cut(String(w.gloss || '').trim(), LIM.gloss), cut(String(w.note || '').trim(), LIM.note), tagList(cleanTags(w.tags)), lemma === surface ? '' : lemma]);
+    cut(String(w.gloss || '').trim(), LIM.gloss), cut(String(w.note || '').trim(), LIM.note), tagList(cleanTags(w.tags)), lemma === surface ? '' : lemma, cleanParts(w.parts)]);
 };
 
 const idxList = (s) => String(s).split(',').filter(Boolean).map(Number);
@@ -1063,10 +1067,10 @@ function applyBlock(b) {
   for (const t of codeTables) db.prepare(`DELETE FROM ${t} WHERE sentence_id = ?`).run(sid);
   const toks = wordsOf(s.hi);
   for (const w of b.words) {
-    const gender = w.gender || null, gloss = cut(w.gloss, LIM.gloss), note = cut(w.note, LIM.note), tags = cleanTags(w.tags);
-    if (!(gender || gloss || note || tags || w.lemma)) continue;
+    const gender = w.gender || null, gloss = cut(w.gloss, LIM.gloss), note = cut(w.note, LIM.note), tags = cleanTags(w.tags), parts = cleanParts(w.parts);
+    if (!(gender || gloss || note || tags || w.lemma || parts)) continue;
     const lemma = cut(String(w.lemma || '').trim(), LIM.gloss);
-    Q.wordUpsert.run(sid, w.idx, toks[w.idx].text, lemma === toks[w.idx].text ? '' : lemma, gender, gloss, note, tags);
+    Q.wordUpsert.run(sid, w.idx, toks[w.idx].text, lemma === toks[w.idx].text ? '' : lemma, gender, gloss, note, tags, parts);
     db.prepare(`UPDATE words SET novocab = ? WHERE sentence_id = ? AND idx = ?`).run(w.novocab ? 1 : 0, sid, w.idx);
   }
   for (const p of b.phrases) {
@@ -1288,10 +1292,11 @@ route('PUT', '/api/sentences/:id/words/:idx', ({ id, idx }, body) => {
   const tok = wordsOf(s.hi).find((t) => t.idx === Number(idx));
   if (!tok) throw httpErr(400, '단어 위치가 맞지 않아요.');
   // 창 두 개에서 같은 단어를 고칠 때: 이 창이 마지막으로 본 값(before)과 지금 저장된 값이 다르면 덮어쓰지 않음
+  const cur = db.prepare(`SELECT gender, gloss, note, tags, lemma, parts FROM words WHERE sentence_id = ? AND idx = ?`).get(id, Number(idx)) || {};
   if (body.before) {
-    const cur = db.prepare(`SELECT gender, gloss, note, tags, lemma FROM words WHERE sentence_id = ? AND idx = ?`).get(id, Number(idx)) || {};
-    const [gender, gloss, note, tags, lemma] = body.before;
-    if (wordKey(cur, tok.text) !== wordKey({ gender, gloss, note, tags, lemma }, tok.text)) {
+    // 형태소(6번째)는 나중에 생긴 칸: 예전 창이 안 보내면 비교하지 않음
+    const [gender, gloss, note, tags, lemma, parts = cur.parts] = body.before;
+    if (wordKey(cur, tok.text) !== wordKey({ gender, gloss, note, tags, lemma, parts }, tok.text)) {
       throw httpErr(409, '다른 창에서 이 단어가 바뀌었어요. 새로고침 후 다시 고쳐 주세요.');
     }
   }
@@ -1300,8 +1305,9 @@ route('PUT', '/api/sentences/:id/words/:idx', ({ id, idx }, body) => {
   const note = cut(String(body.note || '').trim(), LIM.note);
   const lemma = cut(String(body.lemma || '').trim(), LIM.gloss);
   const tags = cleanTags(body.tags);
-  if (!gender && !gloss && !note && !lemma && !tags) Q.wordDel.run(id, idx);
-  else Q.wordUpsert.run(id, idx, tok.text, lemma === tok.text ? '' : lemma, gender, gloss, note, tags);
+  const parts = 'parts' in body ? cleanParts(body.parts) : cleanParts(cur.parts); // 안 보내면 그대로 둠
+  if (!gender && !gloss && !note && !lemma && !tags && !parts) Q.wordDel.run(id, idx);
+  else Q.wordUpsert.run(id, idx, tok.text, lemma === tok.text ? '' : lemma, gender, gloss, note, tags, parts);
   return { words: Q.words.all(id).map((w) => ({ ...w })) };
 });
 

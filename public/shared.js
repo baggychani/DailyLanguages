@@ -67,8 +67,17 @@ export function validDisplayName(s, max) {
 /** 저장된 태그 "사격,복수" → ['사격', '복수'] */
 export const tagList = (s) => String(s ?? '').split(',').map((t) => t.trim()).filter(Boolean);
 
+/** 형태소 나누기 "போ=가다 | கிற=현재 | ஏன்" → [{ form, gloss }] (앞뒤 공백·빈 조각 뺌, 최대 12조각, 뜻은 없어도 됨) */
+export const partList = (s) => String(s ?? '').split('|').map((x) => {
+  const sp = (t) => t.replace(/\s+/g, ' ').trim(), i = x.indexOf('=');
+  return i < 0 ? { form: sp(x), gloss: '' } : { form: sp(x.slice(0, i)), gloss: sp(x.slice(i + 1)) };
+}).filter((p) => p.form).slice(0, 12);
+
+/** [{ form, gloss }] → 저장 형식 "போ=가다|கிற=현재|ஏன்" (sep: 조각 사이, 표시 코드는 " | ") */
+export const partsStr = (list, sep = '|') => list.map((p) => (p.gloss ? `${p.form}=${p.gloss}` : p.form)).join(sep);
+
 /** 힌디어 문장을 단어 span으로 렌더링 (성별 배지 + 뜻 + 태그) */
-export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, showNoteDots = true, word = null } = {}) {
+export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, showNoteDots = true, showParts = false, word = null } = {}) {
   const map = new Map((anns || []).map((a) => [a.idx, a]));
   return tokenize(hi)
     .map((t) => {
@@ -87,11 +96,14 @@ export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, sh
       const tags = showTags ? tagList(a?.tags).map((x) => `<i class="tg">${esc(x)}</i>`).join('') : '';
       // 뜻이 있으면 태그는 그 아래 줄(.tgs), 뜻이 없으면 뜻 자리에
       const nd = hasNote ? '<i class="nd"></i>' : '';
+      // 형태소 나누기: 형태만 + 로 이은 작은 줄 (.pts, 태그 줄 아래). 언어 표시 parts가 있는 화면만 켬
+      const forms = showParts ? partList(a?.parts).map((p) => esc(p.form)) : [];
+      const pts = forms.length ? `<span class="pts">${forms.join('+')}</span>` : '';
       // .gt = 뜻 글자(길면 … 로 자름), 메모 점은 가운데 맞춤에 안 들어가게 따로
-      const gloss = !(a?.gloss || hasNote || tags) ? ''
-        : a.gloss ? `<span class="gl"><span class="gt">${esc(a.gloss)}</span>${nd}${tags ? `<span class="tgs">${tags}</span>` : ''}</span>`
-        : tags ? `<span class="gl"><span class="gt">${tags}</span>${nd}</span>`
-        : `<span class="gl">${nd}</span>`;
+      const gloss = !(a?.gloss || hasNote || tags || pts) ? ''
+        : a.gloss ? `<span class="gl"><span class="gt">${esc(a.gloss)}</span>${nd}${tags ? `<span class="tgs">${tags}</span>` : ''}${pts}</span>`
+        : tags ? `<span class="gl"><span class="gt">${tags}</span>${nd}${pts}</span>`
+        : `<span class="gl">${nd}${pts}</span>`;
       // 뜻은 .wt 안에 넣어서 배지를 뺀 단어 글자 기준으로 가운데 정렬
       return `<span class="${cls.join(' ')}" data-i="${t.idx}">${badge}<span class="wt">${deco?.html ?? esc(t.text)}${gloss}</span></span>`;
     })

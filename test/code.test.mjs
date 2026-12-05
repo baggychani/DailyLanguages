@@ -149,3 +149,26 @@ test('표시 코드: 여러 줄 메모 뒤의 오류 줄 번호가 맞음', () =
   const r2 = parseCode('sentence 1\nmemo """\n아직 안 닫힘\n', [s]);
   assert.equal(r2.errors[0].line, 2);
 });
+
+test('표시 코드: 형태소 나누기(parts) 읽기·쓰기·왕복·지우기', () => {
+  const s = { id: 7, hi: 'எனக்கு தேநீர் பிடிக்கும்', ko: '', words: [{ idx: 2, gloss: '좋아하다', parts: 'பிடி=좋아하다|க்க|உம்=미래·습관' }], phrases: [], marks: [], links: [] };
+  const code = toCode([s]);
+  assert.match(code, /word பிடிக்கும் gloss="좋아하다" parts="பிடி=좋아하다 \| க்க \| உம்=미래·습관"/);
+  const { blocks, errors } = parseCode(code, [s]);
+  assert.deepEqual(errors, []);
+  assert.equal(blocks[0].words[0].parts, s.words[0].parts); // 왕복
+  assert.equal(planApply([s], blocks)[0].changed, false);
+  // 한국어 별칭 · 조각 앞뒤 공백 · 빈 조각
+  const k = parseCode('sentence 1\nword தேநீர் 형태소="  தேநீர் = 차 | | "', [s]);
+  assert.deepEqual(k.errors, []);
+  assert.equal(k.blocks[0].words.find((w) => w.idx === 1).parts, 'தேநீர்=차');
+  // parts="" 는 지우기
+  const del = parseCode('sentence 1\nword பிடிக்கும் gloss="좋아하다" parts=""', [s]);
+  assert.deepEqual(del.errors, []);
+  assert.equal(del.blocks[0].words[0].parts, '');
+  assert.deepEqual(planApply([s], del.blocks)[0].parts.map((p) => p.name), ['단어']);
+  assert.doesNotMatch(toCode([{ ...s, words: [{ idx: 2, gloss: '좋아하다', parts: '' }] }]), /parts=/);
+  // 최대 12조각
+  const many = parseCode(`sentence 1\nword தேநீர் parts="${Array.from({ length: 15 }, (_, i) => `a${i}`).join(' | ')}"`, [s]);
+  assert.equal(many.blocks[0].words[0].parts.split('|').length, 12);
+});

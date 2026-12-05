@@ -183,3 +183,58 @@ test('글이 아닌 값은 거부 — 붙여넣기 null · 발음 객체', async
   assert.equal((await ok('GET', `/api/day/${DATE}`)).sentences.length, before);
   assert.equal((await call('PUT', '/api/pron', { surface: ['a'], rom: {} })).status, 400);
 });
+
+test('형태소 나누기(parts): 저장 API · 날짜 응답 · 표시 코드 · 긴 값 자르기', async () => {
+  const PD = todayStr(new Date(Date.now() - 40 * 864e5));
+  const d = await ok('POST', `/api/day/${PD}/import`, { text: '나는 간다\tमैं जाता हूँ।' });
+  const id = d.sentences[0].id, source = d.sentences.map((s) => [s.id, s.hi]);
+  const r = await ok('PUT', `/api/sentences/${id}/words/1`, { parts: ' जा = 가다 | | ता=습관 | ', before: [null, '', '', []] });
+  assert.equal(r.words[0].parts, 'जा=가다|ता=습관'); // 조각 앞뒤 공백·빈 조각 뺌
+  assert.equal((await ok('GET', `/api/day/${PD}`)).sentences[0].words[0].parts, 'जा=가다|ता=습관');
+  // 다른 창에서 형태소가 바뀌었으면 덮어쓰지 않음
+  assert.equal((await call('PUT', `/api/sentences/${id}/words/1`, { gloss: '가다', parts: 'x', before: [null, '', '', [], '', ''] })).status, 409);
+  // 형태소를 안 보내는 예전 창: 비교도 안 하고 그대로 둠
+  assert.equal((await ok('PUT', `/api/sentences/${id}/words/1`, { gloss: '가다', before: [null, '', '', [], ''] })).words[0].parts, 'जा=가다|ता=습관');
+  // 표시 코드로 저장
+  const c = await ok('POST', `/api/day/${PD}/code`, { code: 'sentence 1\nword जाता gloss="가다" parts="जा=가다 | ता"', source });
+  assert.equal(c.sentences[0].words[0].parts, 'जा=가다|ता');
+  // 형태소만 있어도 단어 표시가 남음
+  const only = await ok('POST', `/api/day/${PD}/code`, { code: 'sentence 1\nword जाता parts="जा | ता"', source });
+  assert.deepEqual(only.sentences[0].words.map((w) => [w.idx, w.parts]), [[1, 'जा|ता']]);
+  // 아주 긴 값: 12조각까지, 형태·뜻은 40자까지
+  const long = Array.from({ length: 20 }, (_, k) => `${'क'.repeat(50)}${k}=${'뜻'.repeat(60)}`).join('|');
+  const got = (await ok('PUT', `/api/sentences/${id}/words/1`, { parts: long })).words[0].parts.split('|');
+  assert.equal(got.length, 12);
+  assert.ok(got.every((p) => { const [f, g] = p.split('='); return f.length === 40 && g.length === 40; }));
+  // parts="" 는 지우기
+  const e = await ok('POST', `/api/day/${PD}/code`, { code: 'sentence 1\nword जाता gloss="가다" parts=""', source });
+  assert.equal(e.sentences[0].words[0].parts, '');
+});
+
+test('형태소 칸이 없는 예전 기록 파일도 열림', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const old = fs.mkdtempSync(path.join(os.tmpdir(), 'dailyhindi-old-'));
+  const db = new DatabaseSync(path.join(old, 'hindi.db'));
+  db.exec(`
+    CREATE TABLE sentences (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, pos INTEGER NOT NULL, ko TEXT NOT NULL DEFAULT '', hi TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), updated_at TEXT);
+    CREATE TABLE words (id INTEGER PRIMARY KEY AUTOINCREMENT, sentence_id INTEGER NOT NULL REFERENCES sentences(id) ON DELETE CASCADE, idx INTEGER NOT NULL, surface TEXT NOT NULL, gender TEXT CHECK (gender IN ('m','f')), gloss TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), lemma TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '', UNIQUE (sentence_id, idx));
+    INSERT INTO sentences (date, pos, ko, hi) VALUES ('2026-10-01', 1, '나는 차를 좋아해', 'मुझे चाय पसंद है।');
+    INSERT INTO words (sentence_id, idx, surface, gender, gloss, tags) VALUES (1, 1, 'चाय', 'f', '차', '명사');`);
+  db.close();
+  const port = 5300 + ((PORT - 5300 + 300) % 600), b = `http://127.0.0.1:${port}`;
+  const p = spawn(process.execPath, ['--no-warnings', 'server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(port), DAILYHINDI_DATA: old }, stdio: 'ignore' });
+  try {
+    let up = false;
+    for (let i = 0; i < 300 && !up; i++) {
+      try { up = (await fetch(b + '/api/ping')).ok; } catch {}
+      if (!up) await new Promise((res) => setTimeout(res, 100));
+    }
+    assert.ok(up, '예전 파일로 서버가 안 뜸');
+    const w = (await (await fetch(b + '/api/day/2026-10-01')).json()).sentences[0].words[0];
+    assert.deepEqual([w.gloss, w.tags, w.parts], ['차', '명사', '']);
+  } finally {
+    p.kill();
+    await new Promise((res) => setTimeout(res, 300));
+    try { fs.rmSync(old, { recursive: true, force: true }); } catch {}
+  }
+});

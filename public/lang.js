@@ -50,6 +50,7 @@ export const LANGS = {
     stress: true,                        // 강세 모음 아래 점 (강세 부호 없는 단어)
     fold: true,                         // Me / me 를 같은 단어로
     gender: true,
+    parts: true,                         // 형태소 나누기 (dámelo = da + me + lo)
     tagHint: '시제, 인칭, 재귀 등',
     tts: { locale: 'es-ES', voices: { f: 'es-ES-ElviraNeural', m: 'es-ES-AlvaroNeural' }, google: 'es', sample: 'Hola, hoy hace muy buen tiempo.',
       variants: { 'es-ES': '스페인', 'es-MX': '멕시코', 'es-US': '미국', 'es-AR': '아르헨티나', 'es-CO': '콜롬비아' } }, // Azure 음성 고르기에 같이 보여 줄 지역 (목록에서 지역별로 묶음)
@@ -59,6 +60,7 @@ export const LANGS = {
       phrase: 'me gusta', phraseGloss: '좋아하다', span: 'el té de la mañana', one: 'mucho',
       from: 'té', to: 'gusta', rangeA: 'el', rangeB: 'mañana', cut: 'Me gusta mucho / el té de la mañana',
       lemmaWord: 'fui', lemmaGloss: '갔다', lemma: 'ir', tagWord: 'gusta', tagGloss: '마음에 들다', tag: '3인칭',
+      partsWord: 'gusta', parts: 'gust=마음에 들다|a=현재 3인칭 단수', // 형태소 나누기 예 (형태=뜻|형태)
       rom: '', far: 'si … entonces', chips: '{Me + gusta}', chipNote: "'나에게 마음에 들다' 구조 (gustar)",
     },
   },
@@ -103,6 +105,7 @@ export const LANGS = {
     rom: true,                           // 로마자 발음 줄 (타밀 문자 → 로마자, public/roman.js)
     fold: false,
     gender: false,                       // 명사에 남성·여성 문법 성이 없음 (사람·사물 구분은 동사 어미로)
+    parts: true,                         // 형태소 나누기 (교착어: போகிறேன் = போ + கிற + ஏன்)
     tagHint: '여격, 시제, 인칭 등',
     tts: { locale: 'ta-IN', voices: { f: 'ta-IN-PallaviNeural', m: 'ta-IN-ValluvarNeural' }, google: 'ta', sample: 'வணக்கம், இன்று வானிலை மிகவும் நன்றாக இருக்கிறது.' },
     ex: {
@@ -111,6 +114,7 @@ export const LANGS = {
       phrase: 'தேநீர் குடிப்பது', phraseGloss: '차 마시기', span: 'மிகவும் பிடிக்கும்', one: 'காலையில்',
       from: 'எனக்கு', to: 'பிடிக்கும்', rangeA: 'தேநீர்', rangeB: 'குடிப்பது', cut: 'எனக்கு காலையில் / தேநீர் குடிப்பது / மிகவும் பிடிக்கும்',
       lemmaWord: 'போனேன்', lemmaGloss: '갔다', lemma: 'போ', tagWord: 'எனக்கு', tagGloss: '나에게', tag: '여격',
+      partsWord: 'பிடிக்கும்', parts: 'பிடி=좋아하다|க்க|உம்=미래·습관', // 형태소 나누기 예 (형태=뜻|형태)
       rom: 'teeniir', far: 'ஒன்று … அல்லது', chips: '{எனக்கு + பிடிக்கும்}', chipNote: "'나에게 마음에 들다' 구조",
     },
   },

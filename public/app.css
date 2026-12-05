@@ -833,10 +833,14 @@ button.tl-btn:hover, .tl-btn[aria-expanded="true"] { background: var(--hover); c
 .gl > .tg:first-child, .tgs > .tg:first-child { margin-left: 0; }
 /* 뜻 아래 줄의 태그 */
 .gl { text-align: center; }
-.gt, .tgs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt, .tgs, .pts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt { display: inline-block; vertical-align: top; }
 .gl > .gt + .nd { position: absolute; top: 4px; } /* 메모 점은 자리 차지 없이 뜻 바로 뒤 → 뜻이 단어 가운데에 */
-.tgs { display: block; margin: 3px auto 0; }
+.tgs, .pts { display: block; margin: 3px auto 0; }
+/* 형태소 나누기 줄 (태그 줄 아래, 형태만 + 로): 태그와 같은 크기, 글자는 그 언어 글꼴 */
+.pts { font-family: var(--hi); font-size: 10.5px; }
+.gl > .pts:first-child { margin-top: 0; }
+.hi:has(.pts) { line-height: 3; } /* 줄이 하나 더 생기니 다음 줄과 겹치지 않게 */
 /* 메모 글씨 서식 */
 .note b { font-weight: 650; }
 .note mark { background: var(--hl-y); color: inherit; border-radius: 2px; padding: 0 1px; }

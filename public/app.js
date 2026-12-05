@@ -1,4 +1,4 @@
-import { VERSION, lastOpenStr, parseDateInput, DATE_CHARS, wordsOf, parsePaste, renderHindi, esc, fmtDate, weekday, todayStr, noteToHTML, noteToPlain, tagList, remapNoteChips, setHtmlLang, setStudyTime } from './shared.js';
+import { VERSION, lastOpenStr, parseDateInput, DATE_CHARS, wordsOf, parsePaste, renderHindi, esc, fmtDate, weekday, todayStr, noteToHTML, noteToPlain, tagList, partList, partsStr, remapNoteChips, setHtmlLang, setStudyTime } from './shared.js';
 import * as BOOT from './boot.js'; // 이름으로 꺼내면 예전 서버의 boot.js에 없는 값 하나로 화면 전체가 멈춤
 import { langOf, APP_NAME } from './lang.js';
 import { initLangMenu, langSettingsHTML, bindLangSettings, titleLangHTML, bindTitleLang } from './langmenu.js';
@@ -806,7 +806,7 @@ function wordDeco() {
 
 function sentBodyHTML(s) {
   return `
-    <p class="hi" lang="${L.html}">${renderHindi(s.hi, s.words, { word: wordDeco() })}</p>
+    <p class="hi" lang="${L.html}">${renderHindi(s.hi, s.words, { word: wordDeco(), showParts: !!L.parts })}</p>
     ${L.rom ? `<p class="rom">${renderRoman(s.hi, state.day?.pron)}</p>` : ''}
     <p class="ko">${esc(s.ko)}</p>
     <div class="note-wrap">
@@ -819,7 +819,7 @@ function rerenderHi(sid) {
   const s = findSent(sid);
   const el = $(`.sent[data-id="${sid}"] .hi`, main);
   if (!s || !el) return;
-  el.innerHTML = renderHindi(s.hi, s.words, { word: wordDeco() });
+  el.innerHTML = renderHindi(s.hi, s.words, { word: wordDeco(), showParts: !!L.parts });
   if (popState && popState.sid === s.id) $(`.w[data-i="${popState.idx}"]`, el)?.classList.add('active');
   reapplySelection();
   drawSent(s.id);
@@ -1568,10 +1568,10 @@ async function openPop(sid, idx, el) {
   const tok = wordsOf(s.hi).find((t) => t.idx === idx);
   if (!tok) return;
   guide.word();
-  const a = s.words.find((w) => w.idx === idx) || { idx, gender: null, gloss: '', note: '', lemma: '', tags: '' };
+  const a = s.words.find((w) => w.idx === idx) || { idx, gender: null, gloss: '', note: '', lemma: '', tags: '', parts: '' };
   const romAuto = romanizeWord(tok.text);
   const romNow = state.day.pron?.[tok.text] || romAuto;
-  popState = { sid, idx, surface: tok.text, gender: a.gender, gloss: a.gloss || '', note: a.note || '', tags: tagList(a.tags).join(', '), lemma: a.lemma || '', rom: romNow, romStart: romNow, romAuto };
+  popState = { sid, idx, surface: tok.text, gender: a.gender, gloss: a.gloss || '', note: a.note || '', tags: tagList(a.tags).join(', '), lemma: a.lemma || '', parts: partsStr(partList(a.parts), ' | '), rom: romNow, romStart: romNow, romAuto };
   popState.savedKey = wordKey(popState);
   el.classList.add('active');
 
@@ -1589,6 +1589,8 @@ async function openPop(sid, idx, el) {
       <div><label class="lbl" for="popLemma">원형</label><input class="in" id="popLemma" lang="${L.html}" maxlength="120" value="${esc(popState.lemma)}" spellcheck="false" autocomplete="off" /></div>
       <div><label class="lbl" for="popTags">태그</label><input class="in" id="popTags" value="${esc(popState.tags)}" spellcheck="false" autocomplete="off" /></div>
     </div>
+    ${L.parts ? `<div class="lbl"><span>형태소</span></div>
+    <input class="in" id="popParts" lang="${L.html}" value="${esc(popState.parts)}" placeholder="${esc(partsStr(partList(E.parts), ' | '))}" spellcheck="false" autocomplete="off" />` : ''}
     ${L.rom ? `<div class="lbl"><span>발음</span><kbd id="romState">${romNow === romAuto ? '자동' : '수정됨'}</kbd></div>
     <input class="in" id="popRom" value="${esc(romNow)}" spellcheck="false" />` : ''}
     <div class="lbl"><span>메모</span></div>
@@ -1601,19 +1603,20 @@ async function openPop(sid, idx, el) {
   $('#popGloss').addEventListener('input', (e) => { popState.gloss = e.target.value; saveWordSoon(); });
   $('#popTags').addEventListener('input', (e) => { popState.tags = e.target.value; saveWordSoon(); });
   $('#popLemma').addEventListener('input', (e) => { popState.lemma = e.target.value; saveWordSoon(); });
+  $('#popParts')?.addEventListener('input', (e) => { popState.parts = e.target.value; saveWordSoon(); });
   const note = $('#popNote');
   const grow = () => { note.style.height = 'auto'; note.style.height = Math.min(note.scrollHeight + 2, 260) + 'px'; };
   grow();
   note.addEventListener('input', (e) => { popState.note = e.target.value; grow(); saveWordSoon(); });
   $('#popRom')?.addEventListener('input', (e) => { popState.rom = e.target.value; saveRomSoon(); });
-  for (const id of ['#popGloss', '#popLemma', '#popTags', '#popRom'])
+  for (const id of ['#popGloss', '#popLemma', '#popTags', '#popParts', '#popRom'])
     $(id)?.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       closePop();
     });
   $('#popClear').addEventListener('click', () => {
-    Object.assign(popState, { gender: null, gloss: '', note: '', tags: '', lemma: '' });
+    Object.assign(popState, { gender: null, gloss: '', note: '', tags: '', lemma: '', parts: '' });
     saveWordSoon.flush();
     closePop();
   });
@@ -1664,7 +1667,7 @@ function setGender(g) {
 }
 
 // 팝업에서 실제로 바뀐 게 있을 때만 저장 (열고 닫기만 하면 저장·다시 그리기·최근 표시 시각 갱신 없음)
-const wordKey = (p) => JSON.stringify([p.gender || null, p.gloss.trim(), p.note.trim(), tagList(p.tags), p.lemma.trim() === p.surface ? '' : p.lemma.trim()]);
+const wordKey = (p) => JSON.stringify([p.gender || null, p.gloss.trim(), p.note.trim(), tagList(p.tags), p.lemma.trim() === p.surface ? '' : p.lemma.trim(), partsStr(partList(p.parts))]);
 // 저장은 한 줄로 차례대로 (앞 저장이 끝난 값을 before로 보내야 서버의 "다른 창에서 바뀜" 검사가 맞음)
 let wordChain = Promise.resolve();
 const saveWordSoon = debounce(() => {
@@ -1679,7 +1682,7 @@ const saveWordSoon = debounce(() => {
 }, 450);
 async function putWord(p, key, before) {
   try {
-    const r = await api('PUT', `/api/sentences/${p.sid}/words/${p.idx}`, { gender: p.gender, gloss: p.gloss, note: p.note, tags: tagList(p.tags), lemma: p.lemma, before: JSON.parse(before) });
+    const r = await api('PUT', `/api/sentences/${p.sid}/words/${p.idx}`, { gender: p.gender, gloss: p.gloss, note: p.note, tags: tagList(p.tags), lemma: p.lemma, parts: partsStr(partList(p.parts)), before: JSON.parse(before) });
     const s = findSent(p.sid);
     if (s) { s.words = r.words; rerenderHi(p.sid); }
     loadDays();
@@ -1926,6 +1929,7 @@ function codeRefHTML() {
         ? [hc('word'), `단어 성별·뜻·태그·메모. ${hc(`word ${E.word} g=${E.g} gloss="${E.gloss}" note="${E.note}"`)} · 성별 지우기는 <code>g=-</code>`]
         : [hc('word'), `단어 뜻·태그·메모. ${hc(`word ${E.word} gloss="${E.gloss}" note="${E.note}"`)}`],
       [hc('lemma='), `원형 (사전형). 단어장은 원형으로 묶임. ${hc(`word ${E.lemmaWord} gloss="${E.lemmaGloss}" lemma="${E.lemma}"`)}`],
+      ...(L.parts ? [[hc('parts='), `형태소 (형태=뜻, | 로 나눔, 빈 값이면 지우기). ${hc(`word ${E.partsWord} parts="${partsStr(partList(E.parts), ' | ')}"`)}`]] : []),
       [hc('tag='), `태그 (쉼표로 여러 개, 빈 값이면 지우기). ${hc(`word ${E.tagWord} gloss="${E.tagGloss}" tag="${E.tag}"`)}`],
       [hc('vocab=no'), `word 줄 끝에 붙이면 단어장에 안 넣음. 뜻 없는 단어는 원래 안 들어감. ${hc(`word ${E.word} gloss="${E.gloss}" vocab=no`)}`],
       [hc('phrase'), `구: 뜻·태그·메모 (이어진 단어 둘 이상). ${hc(`phrase "${E.phrase}" gloss="${E.phraseGloss}"`)}`],
