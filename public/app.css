@@ -244,11 +244,26 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
 .nav.on { background: var(--press); color: var(--text); font-weight: 500; }
 .nav svg { flex: none; opacity: 0.8; }
 .nav .kbd, .nav .n { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; font-weight: 400; }
-/* 다른 날짜 열기 → 검색칸 부품 그대로, 높이는 메뉴 줄과 같게 (열어도 아래가 밀리지 않음). 오른쪽에 읽은 날짜 */
+/* 다른 날짜 열기 → 날짜 칸(검색칸 부품 그대로, 높이는 메뉴 줄과 같게 — 열어도 아래가 밀리지 않음) + 아래 달력 (언어 메뉴와 같은 떠 있는 상자) */
 .dateform { margin: 0 2px; }
 .dateform input { min-width: 0; }
-.dateform .dq { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.dateform .dq.no { color: var(--faint); text-decoration: line-through; } /* 미래: 열 수 없음 */
+.datecal { position: absolute; z-index: 45; left: 8px; right: 8px; padding: 8px 8px 6px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow); animation: fade .1s; }
+.dc-head { display: flex; align-items: center; gap: 2px; padding: 0 0 6px 6px; font-size: 13.5px; }
+.dc-head b { margin-right: auto; font-weight: 600; }
+.dc-head .ibtn { font-size: 17px; }
+.dc-head .ibtn:disabled { opacity: .35; background: none; cursor: default; }
+.dc-wd, .dc-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.dc-wd span { padding: 2px 0 4px; font-size: 11.5px; color: var(--faint); }
+.dc-grid button { position: relative; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dc-grid button:hover:not(:disabled) { background: var(--hover); }
+.dc-grid .out { color: var(--faint); } /* 앞뒤 달 */
+.dc-grid .today { color: var(--accent); font-weight: 700; }
+.dc-grid button.on { background: var(--accent); color: #fff; } /* 지금 화면의 날 · 칸에 친 날 */
+.dc-grid button:disabled { color: var(--faint); opacity: .45; cursor: default; } /* 미래 */
+.dc-grid i { position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--faint); } /* 기록 있는 날 (사이드바 날짜 목록의 점과 같은 색) */
+.dc-grid i.full { background: var(--flame); }
+.dc-grid i.full.late { background: var(--flame-off); }
+.dc-grid .on i { background: #fff; }
 .sec { font-size: 12px; color: var(--faint); padding: 16px 10px 4px; font-weight: 500; }
 .month { font-size: 11.5px; color: var(--faint); padding: 10px 10px 2px; }
 /* 기록 목록: 스크롤바 자리(8px)를 사이드바 오른쪽 여백 안에 두어, 날짜 행이 위 메뉴들과 같은 너비가 되게 */
