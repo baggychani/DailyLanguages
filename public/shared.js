@@ -174,3 +174,37 @@ export function lastOpenStr(n = studyNow()) {
 export function todayStr(n = studyNow()) {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
 }
+
+/**
+ * 타이핑한 날짜 읽기 (다른 날짜 열기): 2026-12-03 · 26.12.3 · 12.3 · 12/3 · 12월 3일 · 20261203 · 261203 · 1203 · 3 · 3일 ·
+ * 오늘 · 어제 · 그제 · 내일 · 3일 전. 연도·달을 안 쓰면 열 수 있는 마지막 날을 넘지 않는 가장 가까운 날로.
+ * 'YYYY-MM-DD' 또는 못 읽으면 null (연도를 쓴 미래 날짜는 그대로 돌려줌 → 부르는 쪽이 막음)
+ */
+export function parseDateInput(text, now = studyNow()) {
+  const t = String(text).trim().replace(/\s+/g, ' ').replace(/\.$/, '');
+  if (!t) return null;
+  const last = lastOpenStr(now), y0 = now.getFullYear(), m0 = now.getMonth();
+  const ymd = (y, mo, d) => {
+    const x = new Date(y, mo - 1, d);
+    return y >= 2000 && y < 2100 && x.getMonth() === mo - 1 && x.getDate() === d ? todayStr(x) : null;
+  };
+  const ago = (k) => todayStr(new Date(y0, m0, now.getDate() - k));
+  const word = { 오늘: 0, 어제: 1, 그제: 2, 그저께: 2, 내일: -1 }[t];
+  if (word !== undefined) return ago(word);
+  let m;
+  if ((m = t.match(/^(\d{1,3}) ?일 ?전$/))) return ago(+m[1]);
+  const full = (y, mo, d) => ymd(y < 100 ? 2000 + y : y, mo, d);
+  if ((m = t.match(/^(\d{4}|\d{2}) ?(?:[-./]|년) ?(\d{1,2}) ?(?:[-./]|월) ?(\d{1,2}) ?일?$/))) return full(+m[1], +m[2], +m[3]);
+  if ((m = t.match(/^(\d{4}|\d{2})(\d{2})(\d{2})$/))) return full(+m[1], +m[2], +m[3]);
+  // 연도 없음: 올해, 넘으면 작년
+  const md = (mo, d) => [y0, y0 - 1].map((y) => ymd(y, mo, d)).find((x) => x && x <= last) || null;
+  if ((m = t.match(/^(\d{1,2}) ?(?:[-./]|월) ?(\d{1,2}) ?일?$/)) || (m = t.match(/^(\d{2})(\d{2})$/))) return md(+m[1], +m[2]);
+  // 날만: 이번 달, 넘거나 없는 날이면 그 전 달
+  if ((m = t.match(/^(\d{1,2}) ?일?$/))) {
+    for (let k = 0; k < 12; k++) {
+      const first = new Date(y0, m0 - k, 1), x = ymd(first.getFullYear(), first.getMonth() + 1, +m[1]);
+      if (x && x <= last) return x;
+    }
+  }
+  return null;
+}

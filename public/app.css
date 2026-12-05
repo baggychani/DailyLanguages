@@ -244,8 +244,11 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
 .nav.on { background: var(--press); color: var(--text); font-weight: 500; }
 .nav svg { flex: none; opacity: 0.8; }
 .nav .kbd, .nav .n { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; font-weight: 400; }
-.datepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.datepick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; cursor: pointer; }
+/* 다른 날짜 열기 → 검색칸 부품 그대로, 높이는 메뉴 줄과 같게 (열어도 아래가 밀리지 않음). 오른쪽에 읽은 날짜 */
+.dateform { margin: 0 2px; }
+.dateform input { min-width: 0; }
+.dateform .dq { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dateform .dq.no { color: var(--faint); text-decoration: line-through; } /* 미래: 열 수 없음 */
 .sec { font-size: 12px; color: var(--faint); padding: 16px 10px 4px; font-weight: 500; }
 .month { font-size: 11.5px; color: var(--faint); padding: 10px 10px 2px; }
 /* 기록 목록: 스크롤바 자리(8px)를 사이드바 오른쪽 여백 안에 두어, 날짜 행이 위 메뉴들과 같은 너비가 되게 */

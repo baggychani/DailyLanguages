@@ -1,4 +1,4 @@
-import { VERSION, lastOpenStr, wordsOf, parsePaste, renderHindi, esc, fmtDate, weekday, todayStr, noteToHTML, noteToPlain, tagList, remapNoteChips, setHtmlLang, setStudyTime } from './shared.js';
+import { VERSION, lastOpenStr, parseDateInput, wordsOf, parsePaste, renderHindi, esc, fmtDate, weekday, todayStr, noteToHTML, noteToPlain, tagList, remapNoteChips, setHtmlLang, setStudyTime } from './shared.js';
 import * as BOOT from './boot.js'; // 이름으로 꺼내면 예전 서버의 boot.js에 없는 값 하나로 화면 전체가 멈춤
 import { langOf, APP_NAME } from './lang.js';
 import { initLangMenu, langSettingsHTML, bindLangSettings, titleLangHTML, bindTitleLang } from './langmenu.js';
@@ -326,15 +326,26 @@ $('#goBook').addEventListener('click', () => (location.hash = '/book'));
 $('#goBook').hidden = !BOOK_ON;
 $('#goHelp').addEventListener('click', () => (location.hash = '/help'));
 $('#goSettings').addEventListener('click', () => (location.hash = '/settings'));
-// 날짜 고르기: 오늘까지만 (앱을 켜 둔 채 날이 바뀔 수 있으니 열 때마다 다시 정함)
-const datePick = $('#datePick');
-const syncDateMax = () => { datePick.max = lastOpenStr(); };
-syncDateMax();
-for (const ev of ['focus', 'pointerdown', 'click']) datePick.addEventListener(ev, syncDateMax);
-datePick.addEventListener('change', (e) => {
-  const v = e.target.value;
+// 다른 날짜 열기: 달력 대신 타이핑 (12.3 · 1203 · 어제 …). 오른쪽에 읽은 날짜, Enter로 열기, Esc·다른 곳 누르면 닫기
+// 미래(열 수 있는 마지막 날 뒤)는 줄 그어 보여 주고 열지 않음 — 앱을 켜 둔 채 날이 바뀌어도 누를 때마다 다시 계산
+const goDate = $('#goDate'), dateForm = $('#dateForm'), dateIn = $('#dateIn'), dateHint = $('#dateHint');
+function readDate() {
+  const v = parseDateInput(dateIn.value);
+  dateHint.textContent = !v ? '' : v.slice(0, 4) === todayStr().slice(0, 4) ? `${fmtDate(v, 'short')} (${weekday(v)})` : fmtDate(v, 'full');
+  dateHint.classList.toggle('no', !!v && v > lastOpenStr());
+  return v;
+}
+function closeDate() { dateForm.hidden = true; goDate.hidden = false; dateIn.value = ''; readDate(); }
+goDate.addEventListener('click', () => { goDate.hidden = true; dateForm.hidden = false; dateIn.focus(); });
+dateIn.addEventListener('input', readDate);
+dateIn.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeDate(); } });
+dateIn.addEventListener('blur', closeDate);
+dateForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = readDate();
   if (!v) return;
-  if (v > lastOpenStr()) { e.target.value = ''; toast('미래 날짜는 열 수 없어요'); return; }
+  if (v > lastOpenStr()) { toast('미래 날짜는 열 수 없어요'); return; }
+  closeDate();
   location.hash = `/day/${v}`;
 });
 $('#foot').addEventListener('click', (e) => {
@@ -1897,7 +1908,7 @@ function renderHelp() {
       ${sec('문장', [
         ['붙여넣기', `한국어와 ${L.name} 문장을 그대로 붙여넣으면 알아서 짝을 지어요. 엑셀 두 칸 복사도 돼요`],
         ['문장 수정', '문장 번호 옆 ⋯ 버튼 → 위로 / 아래로 이동 · 문장 수정 · 표시 코드 · 삭제'],
-        ['날짜 이동', '사이드바 날짜, 제목 옆 ‹ ›, "다른 날짜 열기". 지난 날은 채울 수 있고, 미래 날짜는 열 수 없음'],
+        ['날짜 이동', '사이드바 날짜, 제목 옆 ‹ ›, "다른 날짜 열기"(12.3 · 1203 · 어제처럼 타이핑). 지난 날은 채울 수 있고, 미래 날짜는 열 수 없음'],
       ])}
       ${sec('단어 선택', [
         ['클릭', '단어 하나 선택'],

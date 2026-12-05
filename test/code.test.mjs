@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toCode, parseCode, planApply } from '../public/dhcode.js';
-import { tokenize, wordsOf, parsePaste, noteToHTML, noteToPlain, lastOpenStr, remapNoteChips } from '../public/shared.js';
+import { tokenize, wordsOf, parsePaste, noteToHTML, noteToPlain, lastOpenStr, remapNoteChips, parseDateInput } from '../public/shared.js';
 
 const HI = 'उलटे, करने को इतने सारे काम हैं कि किसी एक काम पर भी ध्यान लगाना मुश्किल है।';
 const full = () => ({
@@ -89,4 +89,22 @@ test('밤 9시부터 다음 날까지 열림', () => {
   assert.equal(lastOpenStr(new Date(2026, 10, 29, 20, 59)), '2026-11-29');
   assert.equal(lastOpenStr(new Date(2026, 10, 29, 21, 0)), '2026-11-30');
   assert.equal(lastOpenStr(new Date(2026, 11, 31, 23, 0)), '2027-01-01');
+});
+
+test('날짜 타이핑: 여러 형식 · 연도·달을 안 쓰면 지나간 가장 가까운 날', () => {
+  const now = new Date(2026, 11, 5, 14, 0); // 2026-12-05 오후
+  const p = (s) => parseDateInput(s, now);
+  for (const s of ['2026-12-03', '2026.12.3', '26.12.3', '2026년 12월 3일', '20261203', '261203', '12.3', '12/3', '12-03', '12월 3일', '12월3일', '1203', '3', '3일', ' 12.3. ']) assert.equal(p(s), '2026-12-03', s);
+  assert.equal(p('오늘'), '2026-12-05');
+  assert.equal(p('어제'), '2026-12-04');
+  assert.equal(p('그제'), '2026-12-03');
+  assert.equal(p('10일 전'), '2026-11-25');
+  assert.equal(p('12.25'), '2025-12-25'); // 올해는 아직 안 옴 → 작년
+  assert.equal(p('31'), '2026-10-31'); // 12월 31일은 미래, 11월 31일은 없음
+  assert.equal(p('2026-12-25'), '2026-12-25'); // 연도를 쓰면 그대로 (여는 쪽이 미래를 막음)
+  assert.equal(p('내일'), '2026-12-06');
+  for (const s of ['', '2.30', '13.1', '123', 'abc', '2026', '12월']) assert.equal(p(s), null, s);
+  // 밤 9시부터는 내일까지 열림 → 연도 없는 6일은 올해
+  assert.equal(parseDateInput('12.6', new Date(2026, 11, 5, 21, 30)), '2026-12-06');
+  assert.equal(parseDateInput('1.2', new Date(2027, 0, 1, 10)), '2026-01-02');
 });
