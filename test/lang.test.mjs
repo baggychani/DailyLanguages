@@ -84,6 +84,14 @@ test('소리 파일 이름: 모든 언어가 영문 소문자·숫자만 (날짜
   assert.equal(translit('தமிழ்', 'ta'), 'thamizh');
 });
 
+test('스페인어 fold: 분리형 악센트·대소문자는 같은 단어, ñ와 n은 다른 단어', () => {
+  const k = (x) => foldKey(LANGS.es, x);
+  assert.equal(k('Té'), k('té'));
+  assert.equal(k('Ñu'), k('ñu'));
+  assert.notEqual(k('año'), k('ano'));
+  assert.equal(foldKey(LANGS.hi, 'A'), 'A');
+});
+
 test('싱할라어·타밀어 글자 나누기: 모음 기호(결합 문자)가 단어에서 떨어지지 않음', () => {
   assert.deepEqual(wordsOf(LANGS.si.ex.sent).map((w) => w.text), ['මම', 'උදේට', 'තේ', 'බොන්න', 'හරිම', 'කැමතියි']);
   assert.deepEqual(wordsOf('வணக்கம், நண்பா.').map((w) => w.text), ['வணக்கம்', 'நண்பா']);

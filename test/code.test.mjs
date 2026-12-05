@@ -105,3 +105,12 @@ test('날짜 타이핑: 여러 형식 · 연도·달을 안 쓰면 지나간 가
   assert.equal(parseDateInput('12.6', new Date(2026, 11, 5, 21, 30)), '2026-12-06');
   assert.equal(parseDateInput('1.2', new Date(2027, 0, 1, 10)), '2026-01-02');
 });
+
+test('표시 코드: 단어 안에 -- -> <- .. 이 있어도 왕복되고, 메모 속 글자 그대로 {…}는 칩이 안 됨', () => {
+  const s = { id: 7, hi: 'a--b x->y c<-d e..f चाय', ko: '', words: [{ idx: 0, gloss: '가' }, { idx: 1, gloss: '나' }], phrases: [], marks: [{ kind: 'hl', color: 'y', a: 2, b: 3 }], links: [{ a: [0], b: [2], dir: 'fwd', label: '', aPh: false, bPh: false, style: '' }], breaks: [], note: '글자 {चाय} 그대로 \{चाय}' };
+  const code = toCode([s], null, { full: true });
+  const { blocks, errors } = parseCode(code, [s]);
+  assert.deepEqual(errors, []);
+  assert.equal(blocks[0].memo, s.note);
+  assert.equal(planApply([s], blocks)[0].changed, false);
+});

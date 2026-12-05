@@ -121,4 +121,5 @@ export const langOf = (id) => LANGS[id] || null;
 export const langVars = (L) => `--lc:${L.color.text};--lcd:${L.color.dark};--lg:${L.color.glyph}`;
 
 /** 단어장에서 같은 단어로 볼 때 쓰는 열쇠 (라틴 문자 언어는 소문자로) */
-export const foldKey = (L, s) => (L.fold ? String(s).toLocaleLowerCase(L.locale) : String(s));
+// 악센트가 분리형(e + ◌́)으로 붙여 넣어져도 같은 단어가 되게 NFC로 맞춤 (힌디어 등은 건드리지 않음)
+export const foldKey = (L, s) => (L.fold ? String(s).normalize('NFC').toLocaleLowerCase(L.locale) : String(s));

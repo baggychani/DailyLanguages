@@ -38,7 +38,8 @@ const CMDS = {
 
 const norm = (s) => String(s).normalize('NFC').replace(/[‌‍]/g, '');
 const fail = (msg) => { throw Object.assign(new Error(msg), { dh: true }); };
-const MEMO_CHIPS = new RegExp(CHIP_RE.source + '|\\{([^{}\\n]+)\\}', 'g');
+// 앞의 \ 는 "칩 아님" (글자 그대로 {…}). 내보낼 때 글자 그대로의 {…} 앞에 \ 를 붙임
+const MEMO_CHIPS = new RegExp('(\\\\)?(?:' + CHIP_RE.source + '|\\{([^{}\\n]+)\\})', 'g');
 
 // ───────────────────────── 줄 나누기 (토큰)
 /** 한 줄 → 토큰: q(따옴표 글자) · w(맨 글자) · kv(키=값) · arrow · plus · range · eq */
@@ -278,8 +279,9 @@ export function parseCode(code, sentences, opt = {}) {
           if (t.length !== 1 || t[0].t !== 'q') fail('memo "…" 형식이 맞지 않아요');
           text = t[0].v;
         } else text = rest;
-        text = text.replace(MEMO_CHIPS, (m, label, sid, list, inner) => {
+        text = text.replace(MEMO_CHIPS, (m, esc, label, sid, list, inner) => {
           if (label != null) return m; // 저장된 칩은 이름과 참조를 그대로 유지
+          if (esc) return m.slice(1); // \{…} 는 글자 그대로
           const pre = /^\s*(\d+)\s*:\s*/.exec(inner);
           const T = pre ? ctx[Number(pre[1]) - 1] : S;
           try {
@@ -435,7 +437,7 @@ export function planApply(sentences, blocks, pron = {}) {
 
 // ───────────────────────── 쓰기 (지금 표시 → 코드)
 const quote = (v) => `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`;
-const SAFE = (t) => !/[\s+"=#]|\.\./.test(t) && !t.startsWith('@') && !/^(->|<-|<->|--)$/.test(t);
+const SAFE = (t) => !/[\s+"=#]|\.\.|->|<-|--/.test(t) && !t.startsWith('@');
 
 function writer(s) {
   const raw = wordsOf(s.hi).map((t) => t.text);
@@ -505,7 +507,8 @@ export function toCode(sentences, only = null, opt = {}) {
       const seen = new Set();
       for (const t of w.raw) if (opt.pron[t] && !seen.has(t)) { seen.add(t); L.push(`pron ${SAFE(t) ? t : quote(t)} ${opt.pron[t]}`); }
     }
-    const note = String(s.note || '').replace(CHIP_RE, (m, text, sid, list) => {
+    const note = String(s.note || '').replace(new RegExp(CHIP_RE.source + '|\\{[^{}\\n]+\\}', 'g'), (m, text, sid, list) => {
+      if (text == null) return `\\${m}`; // 글자 그대로의 {…} 는 칩으로 읽히지 않게 \ 를 붙임
       const T = byId.get(Number(sid));
       if (!T) return m; // 다른 날 문장 칩은 그대로
       const tw = writer(T), ids = list.split(',').map(Number);
