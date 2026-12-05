@@ -83,8 +83,13 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
   border-right: 1px solid var(--line); display: flex; flex-direction: column;
   padding: 12px 8px 10px; gap: 1px; user-select: none;
 }
-/* 맨 위: 지금 언어 (워크스페이스 바꾸기처럼 아이콘 + 이름 + 꺾쇠). 앱 이름은 창 제목에 */
-.brand { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px; margin-bottom: 14px; border: 0; background: none; border-radius: 8px; text-align: left; width: 100%; }
+/* 맨 위 줄: 언어 + 설정(⚙). 언어 바꾸기·설정은 둘 다 앱 전체라 같은 줄, 공부 메뉴와는 나눔 */
+.side-top { display: flex; align-items: center; gap: 2px; margin-bottom: 14px; }
+.side-set { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.side-set:hover { background: var(--hover); color: var(--text); }
+.side-set.on { background: var(--press); color: var(--text); } /* 설정·TTS 파일 관리를 보는 중 (.nav.on과 같은 색) */
+/* 지금 언어 (워크스페이스 바꾸기처럼 아이콘 + 이름 + 꺾쇠). 앱 이름은 창 제목에. 이름이 길면 말줄임 → ⚙ 자리 지킴 */
+.brand { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px; border: 0; background: none; border-radius: 8px; text-align: left; flex: 1; min-width: 0; }
 .brand:hover, .brand[aria-expanded="true"] { background: var(--hover); }
 .brand .flag { width: 24px; height: 16px; } /* 국기 (그리기 전 빈 자리도 같은 크기) */
 .brand .flag img { width: 24px; height: 16px; }
@@ -1381,6 +1386,9 @@ body.ai-resizing iframe { pointer-events: none; }
 }
 .hastip::before { content: ''; bottom: calc(100% + 4px); transform: translate(-50%, 3px); border: 5px solid transparent; border-top-color: #2f2f2f; border-bottom: 0; }
 .hastip:hover::before, .hastip:hover::after { opacity: 1; transform: translate(-50%, 0); }
+/* 화면 맨 위에 붙은 버튼: 말풍선을 아래로 (위로 띄우면 잘림) */
+.hastip.tip-below::after { bottom: auto; top: calc(100% + 9px); }
+.hastip.tip-below::before { bottom: auto; top: calc(100% + 4px); border-top: 0; border-bottom: 5px solid #2f2f2f; }
 /* 도움말 아이콘 */
 .qtip { display: inline-flex; color: var(--faint); cursor: help; }
 .qtip svg { display: block; }
