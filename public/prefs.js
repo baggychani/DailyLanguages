@@ -7,6 +7,7 @@ const LOCAL = {
   theme: ['theme', (s) => s, (v) => (v === 'time' ? null : v)], // theme.js: 기본(예약)은 키 없음
   themeSched: ['theme-sched', (s) => s.split('-').map(Number), (v) => v.join('-')],
   rom: ['show-rom', (s) => s !== '0', (v) => (v ? '1' : '0')],
+  stress: ['show-stress', (s) => s !== '0', (v) => (v ? '1' : '0')], // 스페인어 강세 점
   pdf: ['pdf-opts', (s) => JSON.parse(s), (v) => JSON.stringify(v)],
 };
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };

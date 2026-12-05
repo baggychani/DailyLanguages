@@ -267,7 +267,7 @@ export function initLab(headers, fixed, withSavedNotes, simulate) {
       if (action === 'save' || action === 'reset') {
         body.settings = {};
         try {
-          for (const k of ['theme', 'theme-sched', 'show-rom', 'hint-word', 'help-tab', 'pdf-opts', 'vocab-ui', 'ai-w']) {
+          for (const k of ['theme', 'theme-sched', 'show-rom', 'show-stress', 'hint-word', 'help-tab', 'pdf-opts', 'vocab-ui', 'ai-w']) {
             const value = localStorage.getItem(k);
             if (value !== null) body.settings[k] = value;
           }

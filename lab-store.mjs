@@ -6,7 +6,7 @@ import { validMinute } from './public/lab-plan.js';
 
 const idPattern = /^(?:\d{4}-\d\d-\d\d_\d{6}-)?[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const fail = message => { throw Object.assign(Error(message), { status: 400 }); };
-const prefs = obj => Object.fromEntries(['theme', 'theme-sched', 'show-rom', 'hint-word', 'help-tab', 'pdf-opts', 'vocab-ui', 'ai-w']
+const prefs = obj => Object.fromEntries(['theme', 'theme-sched', 'show-rom', 'show-stress', 'hint-word', 'help-tab', 'pdf-opts', 'vocab-ui', 'ai-w']
   .filter(k => typeof obj?.[k] === 'string' && obj[k].length <= 64000).map(k => [k, obj[k]]));
 
 function plain(file) {

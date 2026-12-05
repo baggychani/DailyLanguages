@@ -496,7 +496,7 @@ function renderDay() {
           <button class="ibtn" data-act="next" title="다음 날" ${d.date >= lastOpenStr() ? 'disabled' : ''}>›</button>
         </span></h1>
       <div class="meta">
-        ${n && L.rom ? `<button class="metabtn ${romOn() ? 'on' : ''}" data-act="rom" title="로마자 발음 보이기 / 숨기기">로마자</button>` : ''}
+        ${n ? aidButton() : ''}
         <span class="saving" id="saving"></span>
         <span class="sp"></span>
         ${n ? ttsBtnHTML() : ''}
@@ -1225,6 +1225,24 @@ function rerenderRoms() {
 // 로마자 보이기/숨기기 (기기별 설정)
 const romOn = () => { try { return localStorage.getItem('show-rom') !== '0'; } catch { return true; } };
 document.body.classList.toggle('no-rom', !romOn());
+const stressOn = () => { try { return localStorage.getItem('show-stress') !== '0'; } catch { return true; } };
+document.body.classList.toggle('no-stress', !stressOn());
+/** 날짜 머리의 읽기 도움 켜고 끄기 (언어마다 하나: 로마자 줄 또는 스페인어 강세 점). ON·OFF가 글자로 보임 */
+const AIDS = { rom: ['로마자', '로마자 발음 줄', romOn], stress: ['강세', '강세 음절 점', stressOn] };
+function aidButton() {
+  const act = L.rom ? 'rom' : L.stress ? 'stress' : null;
+  if (!act) return '';
+  const [label, what, isOn] = AIDS[act], on = isOn();
+  return `<button class="metabtn tog ${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}" title="${what} 켜기 / 끄기">${label}<span class="sw">${on ? 'ON' : 'OFF'}</span></button>`;
+}
+function setAid(act, on) {
+  document.body.classList.toggle(act === 'rom' ? 'no-rom' : 'no-stress', !on);
+  const b = $(`.metabtn[data-act="${act}"]`, main);
+  if (!b) return;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on);
+  b.querySelector('.sw').textContent = on ? 'ON' : 'OFF';
+}
 
 // 힌디어 단어 ↔ 로마자 단어: 어느 쪽에 마우스를 올려도 짝을 강조
 main.addEventListener('mouseover', (e) => {
@@ -1480,12 +1498,11 @@ main.addEventListener('click', async (e) => {
   }
   if (act === 'scode') { closeSentMenu(); return openCodeModal(Number(sid)); }
   if (act === 'gpt') { closeSentMenu(); return askAboutSentence(Number(sid)); }
-  if (act === 'rom') {
-    const on = !romOn();
-    try { localStorage.setItem('show-rom', on ? '1' : '0'); } catch {}
-    savePref('rom', on);
-    document.body.classList.toggle('no-rom', !on);
-    b.classList.toggle('on', on);
+  if (act === 'rom' || act === 'stress') {
+    const on = !AIDS[act][2]();
+    try { localStorage.setItem(act === 'rom' ? 'show-rom' : 'show-stress', on ? '1' : '0'); } catch {}
+    savePref(act, on);
+    setAid(act, on);
     return;
   }
   if (act === 'hidehint') { localStorage.setItem('hint-word', '1'); b.closest('.hint').remove(); return; }
@@ -2581,10 +2598,8 @@ if (startReq) history.replaceState(null, '', location.pathname + location.hash);
 async function screenPrefs() {
   if (labCheck) return;
   const changed = await syncPrefs();
-  if (changed.includes('rom')) {
-    document.body.classList.toggle('no-rom', !romOn());
-    $('.metabtn[data-act="rom"]', main)?.classList.toggle('on', romOn());
-  }
+  if (changed.includes('rom')) setAid('rom', romOn());
+  if (changed.includes('stress')) setAid('stress', stressOn());
   if (changed.some((n) => n.startsWith('theme')) && $('.seg-theme', main)) { // 설정 > 테마를 보고 있으면 다시 그림
     const panel = $('[data-settings="appearance"]', main);
     panel.innerHTML = themeSettingsHTML();

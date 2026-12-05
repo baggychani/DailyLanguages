@@ -102,6 +102,7 @@ const SCREEN_PREFS = {
   theme: (v) => ['time', 'light', 'dark', 'system'].includes(v),
   themeSched: (v) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 1440) && v[0] % 1440 !== v[1] % 1440,
   rom: (v) => typeof v === 'boolean',
+  stress: (v) => typeof v === 'boolean', // 스페인어 강세 점
   pdf: (v) => plainObj(v) && Object.keys(v).length <= 30
     && Object.entries(v).every(([k, x]) => /^[a-z]{1,16}$/i.test(k) && typeof x === 'string' && /^[\w.-]{0,16}$/.test(x)),
 };
