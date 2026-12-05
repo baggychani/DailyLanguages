@@ -77,7 +77,7 @@ export const LANGS = {
     tagHint: '여격, 시제, 존대 등',
     tts: { locale: 'si-LK', voices: { f: 'si-LK-ThiliniNeural', m: 'si-LK-SameeraNeural' }, google: 'si', sample: 'ආයුබෝවන්, අද කාලගුණය ඉතා හොඳයි.' },
     ex: {
-      sent: 'මම උදේට තේ බොන්න හරිම කැමතියි', ko: '나는 아침에 차 마시는 걸 아주 좋아한다',
+      sent: 'මම උදේට තේ බොන්න හරිම කැමතියි', ko: '나는 아침 차를 아주 좋아한다',
       word: 'තේ', g: '', gloss: '차', note: 'තේ කොළ 찻잎',
       phrase: 'තේ බොන්න', phraseGloss: '차 마시기', span: 'හරිම කැමතියි', one: 'උදේට',
       from: 'මම', to: 'කැමතියි', rangeA: 'තේ', rangeB: 'බොන්න', cut: 'මම උදේට / තේ බොන්න / හරිම කැමතියි',
@@ -103,7 +103,7 @@ export const LANGS = {
     tagHint: '여격, 시제, 인칭 등',
     tts: { locale: 'ta-IN', voices: { f: 'ta-IN-PallaviNeural', m: 'ta-IN-ValluvarNeural' }, google: 'ta', sample: 'வணக்கம், இன்று வானிலை மிகவும் நன்றாக இருக்கிறது.' },
     ex: {
-      sent: 'எனக்கு காலையில் தேநீர் குடிப்பது மிகவும் பிடிக்கும்', ko: '나는 아침에 차 마시는 걸 아주 좋아한다',
+      sent: 'எனக்கு காலையில் தேநீர் குடிப்பது மிகவும் பிடிக்கும்', ko: '나는 아침 차를 아주 좋아한다',
       word: 'தேநீர்', g: '', gloss: '차', note: 'தேநீர் கடை 찻집',
       phrase: 'தேநீர் குடிப்பது', phraseGloss: '차 마시기', span: 'மிகவும் பிடிக்கும்', one: 'காலையில்',
       from: 'எனக்கு', to: 'பிடிக்கும்', rangeA: 'தேநீர்', rangeB: 'குடிப்பது', cut: 'எனக்கு காலையில் / தேநீர் குடிப்பது / மிகவும் பிடிக்கும்',

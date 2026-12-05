@@ -56,6 +56,8 @@ test('표시 코드 설명·AI 요청문은 그 언어 예문으로', () => {
 test('모든 언어: 예시 표시 코드가 그 언어 예문에 그대로 들어맞음 · 성별 없는 언어는 g= 안 씀', () => {
   for (const L of Object.values(LANGS)) {
     const E = L.ex;
+    // 붙여넣기 칸 예문의 한국어는 모든 언어가 이 문장 그대로 (외국어 문장은 의역 가능)
+    assert.equal(E.ko, '나는 아침 차를 아주 좋아한다', `${L.id} 예문 한국어`);
     const sents = [{ id: 1, hi: E.sent, words: [] }, { id: 2, hi: E.sent, words: [] }];
     const code = exampleCode(L).split('\n').filter((l) => !l.startsWith('(문장:')).join('\n');
     assert.deepEqual(parseCode(code, sents).errors, [], `${L.id} 예시`);
