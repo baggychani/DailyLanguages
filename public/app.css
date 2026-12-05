@@ -273,7 +273,12 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
 .foot { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 2px 0; font-size: 12px; color: var(--faint); }
 .profile-link { width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 9px; color: var(--text); background: none; font-size: 14px; font-weight: 600; }
 .profile-link:hover { background: var(--hover); }
-.profile-link.on { background: var(--press); } /* 설정을 보는 중 (.nav.on과 같은 색) */
+/* 맨 아래 줄: 프로필 바로가기 + 설정 바로가기 (따로 있는 버튼 둘) */
+.me { display: flex; align-items: stretch; gap: 4px; margin-top: 8px; }
+.me .profile-link { flex: 1; width: auto; min-width: 0; margin-top: 0; }
+.set-link { flex: none; width: 38px; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--muted); }
+.set-link:hover { background: var(--hover); color: var(--text); }
+.set-link.on { background: var(--press); color: var(--text); } /* 설정을 보는 중 (.nav.on과 같은 색) */
 .profile-link > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-link .sync-badge { margin-left: auto; }
 .profile-link > svg { width: 15px; flex: none; color: var(--faint); }

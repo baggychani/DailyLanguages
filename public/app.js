@@ -12,7 +12,7 @@ import { drawMarks, hasMark, drawBand, applyBreakSpace, drawGaps, fitGloss } fro
 import { parseCode, toCode, promptFor, planApply, exampleCode } from './dhcode.js';
 import { themeSettingsHTML, bindThemeSettings } from './themeset.js';
 import { syncPrefs, savePref } from './prefs.js';
-import { profileButton, markSettings, loadProfile, identitySettings, bindIdentity, currentNickname } from './profile.js';
+import { footButtons, markSettings, loadProfile, identitySettings, bindIdentity, currentNickname } from './profile.js';
 import { bookHTML, createGuide, trackStudy, BOOK_ON } from './book.js';
 import { ttsSettingsHTML, bindTTSSettings, makeLabel } from './ttsset.js';
 import { loadTTS, ttsState, speak, playFile, stopSpeak, nowPlaying, onNow, needsVoiceFile } from './tts.js';
@@ -257,7 +257,7 @@ function renderSide() {
   $('#goBook').classList.toggle('on', state.route.name === 'book');
   $('#bookCount').textContent = state.stats?.sentences || '';
   $('#goHelp').classList.toggle('on', state.route.name === 'help');
-  markSettings(state.route.name === 'settings' || state.route.name === 'audio'); // 사이드바 아래 프로필 줄. TTS 파일 관리는 설정 안
+  markSettings(state.route.name === 'settings' || state.route.name === 'audio'); // 사이드바 맨 아래 설정 버튼. TTS 파일 관리는 설정 안
   $('#vocabLabel').textContent = state.stats?.words || '';
 
   let html = '', month = '';
@@ -276,7 +276,7 @@ function renderSide() {
 
   const s = state.stats;
   if (s) {
-    $('#foot').innerHTML = streakHTML(s) + profileButton();
+    $('#foot').innerHTML = streakHTML(s) + footButtons();
     if (state.ignite) { state.ignite = false; $('#foot .streak')?.classList.add('ignite'); }
   }
 }
@@ -340,7 +340,7 @@ $('#foot').addEventListener('click', (e) => {
   if (e.target.closest('.profile-link')) {
     if (location.hash === '#/settings/profile') main.scrollTop = 0;
     else location.hash = '/settings/profile';
-  }
+  } else if (e.target.closest('.set-link')) location.hash = '/settings';
 });
 
 async function fileAction(e) {
