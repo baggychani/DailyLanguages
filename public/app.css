@@ -273,6 +273,7 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
 .foot { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 2px 0; font-size: 12px; color: var(--faint); }
 .profile-link { width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 9px; color: var(--text); background: none; font-size: 14px; font-weight: 600; }
 .profile-link:hover { background: var(--hover); }
+.profile-link.on { background: var(--press); } /* 설정을 보는 중 (.nav.on과 같은 색) */
 .profile-link > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-link .sync-badge { margin-left: auto; }
 .profile-link > svg { width: 15px; flex: none; color: var(--faint); }
@@ -841,12 +842,12 @@ button.tl-btn:hover, .tl-btn[aria-expanded="true"] { background: var(--hover); c
 .paste { position: relative; margin-top: 28px; padding: 22px; border: 1px dashed var(--line); border-radius: 10px; background: var(--side); }
 .paste h3 { margin: 0 0 2px; font-size: 16px; }
 .paste p.sub { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
-.paste p.sub code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--hover); padding: 1px 5px; border-radius: 4px; }
 .paste textarea {
   width: 100%; min-height: 130px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
   padding: 12px; font: 14px/1.7 var(--ui); color: var(--text); outline: none; resize: vertical;
 }
 .paste textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.paste textarea::placeholder { color: var(--faint); } /* 예문 두 줄로 형식을 보여 줌 */
 .prev { margin: 12px 0; display: grid; gap: 6px; }
 .prev .pi { display: grid; grid-template-columns: 22px 1fr; gap: 4px 6px; padding: 8px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
 .prev .pi .n { color: var(--faint); grid-row: span 2; }

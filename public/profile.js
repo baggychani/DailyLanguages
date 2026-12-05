@@ -15,10 +15,18 @@ const devices = {
 function avatar({ nickname, photo }) {
   return `<span class="profile-avatar" aria-hidden="true">${photo ? `<img alt="" src="${esc(photo)}">` : esc(Array.from(nickname.trim())[0]) || person}</span>`;
 }
+// 사이드바 맨 아래 프로필 줄 = 설정 들어가는 곳 (위쪽 공부 메뉴와 나눔. 설정을 보는 동안 눌린 모양)
+const GEAR = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.15 1.15M11.25 11.25l1.15 1.15M3.6 12.4l1.15-1.15M11.25 4.75l1.15-1.15"/></svg>';
+let settingsOn = false;
 export function profileButton() {
-  return `<button type="button" class="profile-link" title="프로필 설정">
+  return `<button type="button" class="profile-link${settingsOn ? ' on' : ''}" title="설정">
     ${avatar(profile)}<span>${esc(profile.nickname || '내 프로필')}</span>
-    ${syncBadgeHTML()}${icon('<path d="m9 6 6 6-6 6"/>')}</button>`;
+    ${syncBadgeHTML()}${GEAR}</button>`;
+}
+/** 설정 화면(TTS 파일 관리 포함)을 보고 있는지 */
+export function markSettings(on) {
+  settingsOn = on;
+  $('#foot .profile-link')?.classList.toggle('on', on);
 }
 function updateProfile(next) {
   if (profile.nickname === next.nickname && profile.photo === next.photo) return;

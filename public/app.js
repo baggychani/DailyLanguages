@@ -12,7 +12,7 @@ import { drawMarks, hasMark, drawBand, applyBreakSpace, drawGaps, fitGloss } fro
 import { parseCode, toCode, promptFor, planApply, exampleCode } from './dhcode.js';
 import { themeSettingsHTML, bindThemeSettings } from './themeset.js';
 import { syncPrefs, savePref } from './prefs.js';
-import { profileButton, loadProfile, identitySettings, bindIdentity, currentNickname } from './profile.js';
+import { profileButton, markSettings, loadProfile, identitySettings, bindIdentity, currentNickname } from './profile.js';
 import { bookHTML, createGuide, trackStudy, BOOK_ON } from './book.js';
 import { ttsSettingsHTML, bindTTSSettings, makeLabel } from './ttsset.js';
 import { loadTTS, ttsState, speak, playFile, stopSpeak, nowPlaying, onNow, needsVoiceFile } from './tts.js';
@@ -257,7 +257,7 @@ function renderSide() {
   $('#goBook').classList.toggle('on', state.route.name === 'book');
   $('#bookCount').textContent = state.stats?.sentences || '';
   $('#goHelp').classList.toggle('on', state.route.name === 'help');
-  $('#goSettings').classList.toggle('on', state.route.name === 'settings' || state.route.name === 'audio'); // TTS 파일 관리는 설정 안
+  markSettings(state.route.name === 'settings' || state.route.name === 'audio'); // 사이드바 아래 프로필 줄. TTS 파일 관리는 설정 안
   $('#vocabLabel').textContent = state.stats?.words || '';
 
   let html = '', month = '';
@@ -325,7 +325,6 @@ $('#goSaved').addEventListener('click', () => (location.hash = '/saved'));
 $('#goBook').addEventListener('click', () => (location.hash = '/book'));
 $('#goBook').hidden = !BOOK_ON;
 $('#goHelp').addEventListener('click', () => (location.hash = '/help'));
-$('#goSettings').addEventListener('click', () => (location.hash = '/settings'));
 // 날짜 고르기: 오늘까지만 (앱을 켜 둔 채 날이 바뀔 수 있으니 열 때마다 다시 정함)
 const datePick = $('#datePick');
 const syncDateMax = () => { datePick.max = lastOpenStr(); };
@@ -1169,9 +1168,9 @@ function pasteHTML(first) {
   return `
     <div class="paste${first ? '' : ' closable'}">
       ${first ? '' : '<button class="ibtn paste-x" data-act="pastecancel" title="닫기 (Esc)">✕</button>'}
-      <h3>${first ? '오늘의 문장 붙여넣기' : '문장 추가'}</h3>
-      <p class="sub">한 줄에 한 문장, <code>한국어 ⇥ ${L.name}</code> (탭 구분). 엑셀 두 칸을 그대로 복사해도 되고, 한국어 줄·${L.name} 줄을 번갈아 붙여넣어도 돼요.</p>
-      <textarea id="pasteText"></textarea>
+      <h3>${first ? '오늘의 다섯 문장' : '문장 추가'}</h3>
+      <p class="sub">한국어와 ${L.name} 문장을 그대로 붙여넣으면 알아서 짝을 지어요.</p>
+      <textarea id="pasteText" placeholder="${esc(E.ko)}&#10;${esc(E.sent)}"></textarea>
       <div class="prev" id="pastePrev"></div>
       <div class="row">
         <button class="btn primary" id="pasteGo" disabled>추가하기</button>
@@ -1895,7 +1894,7 @@ function renderHelp() {
   const body = {
     basic: () => `
       ${sec('문장', [
-        ['붙여넣기', `한 줄에 한 문장, <code>한국어 ⇥ ${L.name}</code>. 엑셀 두 칸 복사도 됨. 한국어 줄·${L.name} 줄을 번갈아 넣어도 됨`],
+        ['붙여넣기', `한국어와 ${L.name} 문장을 그대로 붙여넣으면 알아서 짝을 지어요. 엑셀 두 칸 복사도 돼요`],
         ['문장 수정', '문장 번호 옆 ⋯ 버튼 → 위로 / 아래로 이동 · 문장 수정 · 표시 코드 · 삭제'],
         ['날짜 이동', '사이드바 날짜, 제목 옆 ‹ ›, "다른 날짜 열기". 지난 날은 채울 수 있고, 미래 날짜는 열 수 없음'],
       ])}
