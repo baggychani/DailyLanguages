@@ -51,7 +51,8 @@ export const LANGS = {
     fold: true,                         // Me / me 를 같은 단어로
     gender: true,
     tagHint: '시제, 인칭, 재귀 등',
-    tts: { locale: 'es-ES', voices: { f: 'es-ES-ElviraNeural', m: 'es-ES-AlvaroNeural' }, google: 'es', sample: 'Hola, hoy hace muy buen tiempo.' },
+    tts: { locale: 'es-ES', voices: { f: 'es-ES-ElviraNeural', m: 'es-ES-AlvaroNeural' }, google: 'es', sample: 'Hola, hoy hace muy buen tiempo.',
+      variants: { 'es-ES': '스페인', 'es-MX': '멕시코', 'es-US': '미국', 'es-AR': '아르헨티나', 'es-CO': '콜롬비아' } }, // Azure 음성 고르기에 같이 보여 줄 지역 (목록에서 지역별로 묶음)
     ex: {
       sent: 'Me gusta mucho el té de la mañana', ko: '나는 아침 차를 아주 좋아한다',
       word: 'té', g: 'm', gloss: '차', note: 'tomar té 차를 마시다',

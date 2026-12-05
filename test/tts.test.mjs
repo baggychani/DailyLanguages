@@ -38,6 +38,8 @@ function fakeServer() {
           { ShortName: 'hi-IN-SwaraNeural', LocalName: 'स्वरा', Gender: 'Female', Locale: 'hi-IN' },
           { ShortName: 'hi-IN-MadhurNeural', LocalName: 'मधुर', Gender: 'Male', Locale: 'hi-IN' },
           { ShortName: 'es-ES-ElviraNeural', LocalName: 'Elvira', Gender: 'Female', Locale: 'es-ES' },
+          { ShortName: 'es-MX-DaliaNeural', LocalName: 'Dalia', Gender: 'Female', Locale: 'es-MX' },
+          { ShortName: 'es-CU-BelkysNeural', LocalName: 'Belkys', Gender: 'Female', Locale: 'es-CU' },
         ]));
       }
       F.azure.push({ ssml: await body(req), format: req.headers['x-microsoft-outputformat'] });
@@ -139,7 +141,16 @@ test('Azure 연결: 지역·키 형식 검사 (주소에 끼워 다른 서버로
 test('Azure 음성 목록: 이 언어 것만', async () => {
   const { voices } = (await ok('GET', '/api/tts/voices?lang=hi')).json;
   assert.deepEqual(voices.map((v) => v.id), ['hi-IN-SwaraNeural', 'hi-IN-MadhurNeural']);
-  assert.deepEqual((await ok('GET', '/api/tts/voices?lang=es')).json.voices.map((v) => v.name), ['Elvira']);
+  // 스페인어는 정해 둔 지역(variants)의 음성도 같이 (목록에 없는 지역 es-CU는 빼고), 지역 순서대로
+  assert.deepEqual((await ok('GET', '/api/tts/voices?lang=es')).json.voices.map((v) => [v.name, v.locale]), [['Elvira', 'es-ES'], ['Dalia', 'es-MX']]);
+});
+
+test('스페인어 중남미 음성을 고르면 SSML 지역도 그 음성 것 (es-MX)', async () => {
+  await ok('PUT', '/api/tts', { lang: 'es', azure: { voice: 'es-MX-DaliaNeural', slot: 'f', use: 'f' } });
+  await ok('POST', '/api/tts/speak', { text: 'Hola, buenos días', lang: 'es' });
+  assert.match(F.azure.at(-1).ssml, /xml:lang="es-MX"><voice name="es-MX-DaliaNeural">/);
+  assert.equal((await call('PUT', '/api/tts', { lang: 'es', azure: { voice: 'es-CU-BelkysNeural', slot: 'f' } })).status, 400); // 정해 둔 지역 밖
+  await ok('PUT', '/api/tts', { lang: 'es', azure: { voice: '', slot: 'f' } }); // 기본으로 되돌림
 });
 
 test('Azure 읽기: SSML(음성·빠르기, 글자는 이스케이프) → MP3, 같은 글은 보관한 것을 씀', async () => {

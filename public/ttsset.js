@@ -111,7 +111,14 @@ export function bindTTSSettings(root, { api, L }) {
         if (!sel) return;
         let list = all.filter((v) => v.gender === GENDER_OF[vs]);
         if (now && !list.some((v) => v.id === now)) list = [{ id: now, name: now.replace(/^[a-z]{2,3}-[A-Z]{2}-/, '').replace(/Neural$/, '') }, ...list];
-        sel.innerHTML = list.map((v) => `<option value="${esc(v.id)}" ${v.id === now ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+        const opts = (vs2) => vs2.map((v) => `<option value="${esc(v.id)}" ${v.id === now ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+        const groups = L.tts.variants; // 지역이 여럿이면 (스페인어) 지역별로 묶음
+        sel.innerHTML = !groups ? opts(list)
+          : opts(list.filter((v) => !(v.locale in groups)))
+            + Object.entries(groups).map(([loc, label]) => {
+              const g = list.filter((v) => v.locale === loc);
+              return g.length ? `<optgroup label="${esc(label)}">${opts(g)}</optgroup>` : '';
+            }).join('');
         sel.disabled = list.length < 2;
       }
     };

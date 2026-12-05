@@ -139,7 +139,7 @@ export function createTTS({ dir, vault, log = () => {}, lab = false, shared = nu
     if (body.rate !== undefined && !RATES.includes(body.rate)) throw new TtsError('말 빠르기를 확인해 주세요.');
     const a = body.azure && typeof body.azure === 'object' ? body.azure : {};
     const v = a.voice !== undefined ? String(a.voice).trim() : null, vs = a.slot ?? 'f';
-    if (v && (!VOICE_RE.test(v) || !v.startsWith(L.tts.locale.split('-')[0] + '-'))) throw new TtsError('음성 이름을 확인해 주세요.');
+    if (v && (!VOICE_RE.test(v) || !Object.keys(L.tts.variants || { [L.tts.locale]: 1 }).some((loc) => v.startsWith(loc + '-')))) throw new TtsError('음성 이름을 확인해 주세요.'); // 이 언어의 정해 둔 지역 음성만
     if (v !== null && !VSLOTS.includes(vs)) throw new TtsError('음성 자리를 확인해 주세요.');
     if (a.use !== undefined && !VSLOTS.includes(a.use)) throw new TtsError('음성 자리를 확인해 주세요.');
     // 모두 확인한 뒤에 바꿈 (일부만 바뀌지 않게)
@@ -197,7 +197,8 @@ export function createTTS({ dir, vault, log = () => {}, lab = false, shared = nu
   }
   async function azureSpeak(text, L, vs) {
     const voice = voiceOf(L, vs);
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xml(L.tts.locale)}">`
+    const loc = /^[a-z]{2,3}-[A-Z]{2}/.exec(voice)?.[0] || L.tts.locale; // 고른 음성의 지역 (예: es-MX)
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xml(loc)}">`
       + `<voice name="${xml(voice)}"><prosody rate="${rate() >= 0 ? '+' : ''}${rate()}%">${xml(text)}</prosody></voice></speak>`;
     const r = await azureFetch('/cognitiveservices/v1', {
       method: 'POST', body: ssml,
@@ -219,11 +220,15 @@ export function createTTS({ dir, vault, log = () => {}, lab = false, shared = nu
     return out;
   }
   async function voices(L, who) {
-    return (await allVoices(who)).filter((v) => v.Locale === L.tts.locale).map((v) => ({
-      id: v.ShortName,
-      name: v.ShortName.slice(L.tts.locale.length + 1).replace(/Neural$/, '').replace(/(?<=[a-z])(?=Multilingual)/, ' '),
-      gender: v.Gender || '',
-    }));
+    const locs = Object.keys(L.tts.variants || { [L.tts.locale]: 1 }); // 같이 보여 줄 지역 (순서대로)
+    return (await allVoices(who)).filter((v) => locs.includes(v.Locale))
+      .sort((a, b) => locs.indexOf(a.Locale) - locs.indexOf(b.Locale))
+      .map((v) => ({
+        id: v.ShortName,
+        name: v.ShortName.slice(v.Locale.length + 1).replace(/Neural$/, '').replace(/(?<=[a-z])(?=Multilingual)/, ' '),
+        gender: v.Gender || '',
+        locale: v.Locale,
+      }));
   }
 
   /** 연결: 지역·키로 음성 목록을 받아 보고, 되면 저장하고 Azure로 읽게 함 */
