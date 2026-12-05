@@ -114,3 +114,18 @@ test('표시 코드: 단어 안에 -- -> <- .. 이 있어도 왕복되고, 메�
   assert.equal(blocks[0].memo, s.note);
   assert.equal(planApply([s], blocks)[0].changed, false);
 });
+
+test('stressIndex: 스페인어 강세 모음 위치', async () => {
+  const { stressIndex } = await import('../public/stress.js');
+  // 단어 → 강세 모음 글자 (표시 안 하면 null)
+  const cases = {
+    casa: 'a', comer: 'e', ciudad: 'a', tengo: 'e', mañana: 'a', hablan: 'a', examen: 'a', gusta: 'u', mucho: 'u',
+    desayuno: 'u', reloj: 'o', cuidado: 'a', agua: 'a', aeropuerto: 'e', estoy: 'o', queso: 'e', guerra: 'e', 'Hablan,': 'a',
+    Me: null, té: null, café: null, lingüística: null, hoy: null, muy: null, rey: null,
+  };
+  for (const [w, want] of Object.entries(cases)) {
+    const i = stressIndex(w);
+    assert.equal(i < 0 ? null : w[i], want, w);
+  }
+  assert.equal(stressIndex('aeropuerto'), 6); // puer의 e
+});

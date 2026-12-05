@@ -15,6 +15,7 @@
 | `prefs.mjs` · `public/prefs.js` | 기기 사이에 같이 쓰는 설정 (기록 파일 옆 `settings.json`, 이름마다 나중에 바꾼 쪽). 화면 설정은 localStorage 사본 ↔ `/api/prefs` |
 | `public/shared.js` | 서버·화면 공용 (DOM 없음). 토큰화·붙여넣기·렌더링·`esc` |
 | `public/dhcode.js` | 표시 코드 읽기·쓰기, AI 요청문 규칙 (서버도 씀, DOM 없음) |
+| `public/stress.js` | 스페인어 강세 모음 위치 `stressIndex(word)` (DOM 없음, 서버는 안 불러옴) |
 | `public/lang.js` | **언어마다 다른 것 전부** (글자 판별·구두점·로마자·글꼴·예문·AI 규칙·tts 음성) |
 | `public/dom.js` | 화면 전용 공용 도구 `$` `$$` `debounce` `svgEl` `ask`(확인 창). 파일마다 따로 만들지 말 것 |
 | `public/app.js` | 화면 본체 (사이드바·날짜·단어장·설정) |
@@ -34,7 +35,7 @@
 - 내부 칸 이름 `hi`는 "공부하는 언어 문장"이라는 뜻 (스페인어여도 `hi`).
 - **앱은 하나, 화면에는 내 언어만**: 언어를 늘어놓는 곳은 `/api/lang`의 `mine`(config `langs`, 사용자가 추가한 언어)만. 지원 언어 전체는 "언어 추가"·처음 고르기에서만. `L.app`(DailyHindi 등)은 파일 이름용 — 화면 제목·메뉴에 쓰지 않기 (`APP_NAME` + `L.name`).
 - 연속 기록(불꽃)은 앱 전체에 하나: 그날 한 언어에서 5문장 (`stats()`가 다른 언어 기록 파일을 읽기 전용으로 읽음). 언어를 합쳐 세지 않기.
-- 언어마다 있는 기능은 lang.js의 표시로 켜고 끔: `rom`(로마자 줄), `fold`(대소문자), `gender`(명사 성별 — 싱할라어·타밀어는 없음). 새 화면·AI 요청문에서 성별을 말할 때는 `L.gender`를 보고.
+- 언어마다 있는 기능은 lang.js의 표시로 켜고 끔: `rom`(로마자 줄), `fold`(대소문자), `post`(따로 떨어진 후치사 색), `stress`(강세 점), `gender`(명사 성별 — 싱할라어·타밀어는 없음). 새 화면·AI 요청문에서 성별을 말할 때는 `L.gender`를 보고.
 - 새 언어는 `test/lang.test`가 예시 표시 코드·예문·tts를 확인함.
 
 ## 보안 (ChatGPT 사용량·기록·키를 지키기)

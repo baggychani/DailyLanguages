@@ -82,9 +82,77 @@ function render(u) {
   return out;
 }
 
-/** 한 단어 (라틴 글자·하이픈 등은 그대로 두고 데바나가리 부분만 변환) */
+// ───────── 타밀어 ─────────
+// 표기는 힌디어와 같은 방식: 영문 소문자, 장모음은 겹쳐 씀 (ஆ aa · ஈ ii · ஊ uu · ஏ ee · ஓ oo). 풀리(்)는 모음 없음, 부호가 없으면 a
+// 파열음 க ச ட த ப는 자리에 따라 소리가 달라지니 그대로 반영 (낱말 처음 k·s·t·t·p / 모음 사이·비음 뒤 g·s·d·d·b / 겹침 kk·cch·tt·tt·pp)
+const TA_V = { 'அ': 'a', 'ஆ': 'aa', 'இ': 'i', 'ஈ': 'ii', 'உ': 'u', 'ஊ': 'uu', 'எ': 'e', 'ஏ': 'ee', 'ஐ': 'ai', 'ஒ': 'o', 'ஓ': 'oo', 'ஔ': 'au' };
+const TA_M = { 'ா': 'aa', 'ி': 'i', 'ீ': 'ii', 'ு': 'u', 'ூ': 'uu', 'ெ': 'e', 'ே': 'ee', 'ை': 'ai', 'ொ': 'o', 'ோ': 'oo', 'ௌ': 'au' };
+// 소리가 자리에 따라 변하지 않는 자음 (க ச ட த ப ற은 따로)
+const TA_C = {
+  'ங': 'ng', 'ஞ': 'nj', 'ண': 'n', 'ந': 'n', 'ம': 'm', 'ன': 'n', 'ய': 'y', 'ர': 'r', 'ல': 'l', 'வ': 'v', 'ழ': 'zh', 'ள': 'l',
+  'ஜ': 'j', 'ஷ': 'sh', 'ஸ': 's', 'ஹ': 'h',
+};
+// 파열음: [낱말 처음·그 밖, 겹침 두 번째, 비음 뒤·모음 사이]
+const TA_STOP = { 'க': ['k', 'k', 'g'], 'ச': ['s', 'ch', 's'], 'ட': ['t', 't', 'd'], 'த': ['t', 't', 'd'], 'ப': ['p', 'p', 'b'], 'ற': ['r', 'r', 'r'] };
+// 각 파열음 앞에서 소리를 유성으로 만드는 비음
+const TA_NASAL = { 'க': 'ங', 'ச': 'ஞ', 'ட': 'ண', 'த': 'நன', 'ப': 'மணன' }; // 비음 글자들 (நண்பன் nanban)
+const TA_PULLI = '்';
+
+/** 타밀 문자 덩어리 → 음절 단위 목록 */
+function taUnits(seg) {
+  // 두 조각으로 나뉜 모음 부호를 한 글자로 합치고, ZWJ·ZWNJ는 뺌
+  const s = seg.replace(/[‌‍]/g, '').replace(/ொ/g, 'ொ').replace(/ோ/g, 'ோ').replace(/ௌ/g, 'ௌ');
+  const u = [];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (TA_STOP[ch] || TA_C[ch]) {
+      const nx = s[i + 1];
+      if (nx === TA_PULLI) { u.push({ d: ch, v: '', dead: true }); i++; }
+      else if (TA_M[nx]) { u.push({ d: ch, v: TA_M[nx] }); i++; }
+      else u.push({ d: ch, v: 'a' });
+    } else if (TA_V[ch]) u.push({ v: TA_V[ch], ind: true });
+    else if (ch === 'ஃ') u.push({ aytham: true });
+    else if (ch >= '௦' && ch <= '௯') u.push({ raw: String(ch.charCodeAt(0) - 0xbe6) });
+    else if (ch !== 'ௐ' && ch !== 'ௗ') u.push({ raw: ch });
+  }
+  return u;
+}
+
+function taRender(u) {
+  let out = '';
+  for (let i = 0; i < u.length; i++) {
+    const x = u[i], prev = u[i - 1], nx = u[i + 1];
+    if (x.raw !== undefined) { out += x.raw; continue; }
+    if (x.aytham) { // ஃப = f, 그 밖은 h
+      if (nx && nx.d === 'ப') { out += 'f'; i++; out += u[i].v; } else out += 'h';
+      continue;
+    }
+    if (x.ind) { out += x.v; continue; }
+    const d = x.d, st = TA_STOP[d];
+    const afterVowel = prev && prev.raw === undefined && !prev.aytham && !prev.dead;
+    const same = prev && prev.dead && prev.d === d;
+    let c;
+    if (x.dead && nx && nx.d === d && (d === 'ச' || d === 'ற')) c = d === 'ச' ? 'c' : 't'; // ச்ச cch · ற்ற tr
+    else if (x.dead && d === 'ங' && nx && nx.d === 'க') c = 'n';                             // ங்க ng
+    else if (x.dead && d === 'ஞ' && nx && nx.d === 'ச') c = 'n';                             // ஞ்ச nj
+    else if (d === 'ற') c = prev && prev.dead && prev.d === 'ன' ? 'dr' : 'r';               // ன்ற ndr
+    else if (st) {
+      if (x.dead) c = st[0];                                                                  // 풀리 붙은 파열음(첫 겹침 등)은 무성
+      else if (same) c = st[1];                                                                    // 겹침
+      else if (prev && prev.dead && (TA_NASAL[d] || '').includes(prev.d)) c = d === 'ச' ? 'j' : st[2];      // 비음 뒤
+      else if (afterVowel) c = st[2];                                                         // 모음 사이
+      else c = st[0];
+    } else c = TA_C[d];
+    out += c + x.v;
+  }
+  return out;
+}
+
+const TA_SEG = /[஀-௿][஀-௿‌‍]*/g;
+
+/** 한 단어 (라틴 글자·하이픈 등은 그대로 두고 데바나가리·타밀 부분만 변환) */
 export function romanizeWord(word) {
-  return String(word).replace(/[ऀ-ॿ]+/g, (seg) => render(deleteSchwa(units(seg)))).replace(/[।॥]/g, '.');
+  return String(word).replace(/[ऀ-ॿ]+/g, (seg) => render(deleteSchwa(units(seg)))).replace(TA_SEG, (seg) => taRender(taUnits(seg))).replace(/[।॥]/g, '.');
 }
 
 /** 문장 → HTML. pron = { 단어: 고친 발음 } */

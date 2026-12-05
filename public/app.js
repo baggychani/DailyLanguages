@@ -5,6 +5,7 @@ import { initLangMenu, langSettingsHTML, bindLangSettings, titleLangHTML, bindTi
 import { safeReload } from './reload.js';
 import { $, $$, debounce, ask } from './dom.js';
 import { renderRoman, romanizeWord } from './roman.js';
+import { stressIndex } from './stress.js';
 import { initMemo, memoToolbarHTML, serializeNote, refreshEmpty, reapplySelection, clearSelection, refreshSelBand, refreshMemoLinks } from './memo.js';
 import { drawLinks, linkWords } from './links.js';
 import { loadSync, syncSettingsHTML, openSyncModal, showSyncWall, releaseOnClose } from './sync.js';
@@ -786,9 +787,26 @@ function closeSentMenu() {
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('.smenu, .more')) closeSentMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSentMenu(); });
 
+// 단어 꾸미기(언어별): 힌디어 후치사 색 · 스페인어 강세 점. 부를 때마다 지금 언어 L로 만듦
+function wordDeco() {
+  const post = L.post ? new Set(L.post) : null;
+  if (!post && !L.stress) return null;
+  return (text) => {
+    if (post) {
+      const k = text.normalize('NFC').replace(/[‌‍]/g, '');
+      if (post.has(k)) return { cls: 'post' };
+    }
+    if (L.stress) {
+      const t = text.normalize('NFC'), i = stressIndex(t);
+      if (i >= 0) return { html: `${esc(t.slice(0, i))}<span class="st">${esc(t[i])}</span>${esc(t.slice(i + 1))}` };
+    }
+    return null;
+  };
+}
+
 function sentBodyHTML(s) {
   return `
-    <p class="hi" lang="${L.html}">${renderHindi(s.hi, s.words)}</p>
+    <p class="hi" lang="${L.html}">${renderHindi(s.hi, s.words, { word: wordDeco() })}</p>
     ${L.rom ? `<p class="rom">${renderRoman(s.hi, state.day?.pron)}</p>` : ''}
     <p class="ko">${esc(s.ko)}</p>
     <div class="note-wrap">
@@ -801,7 +819,7 @@ function rerenderHi(sid) {
   const s = findSent(sid);
   const el = $(`.sent[data-id="${sid}"] .hi`, main);
   if (!s || !el) return;
-  el.innerHTML = renderHindi(s.hi, s.words);
+  el.innerHTML = renderHindi(s.hi, s.words, { word: wordDeco() });
   if (popState && popState.sid === s.id) $(`.w[data-i="${popState.idx}"]`, el)?.classList.add('active');
   reapplySelection();
   drawSent(s.id);

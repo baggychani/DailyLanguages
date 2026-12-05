@@ -11,6 +11,7 @@ import { LANGS, foldKey } from '../public/lang.js';
 import { specFor, promptFor, parseCode, exampleCode } from '../public/dhcode.js';
 import { fileNameOf } from '../audio.mjs';
 import { translit } from '../public/translit.js';
+import { romanizeWord, renderRoman } from '../public/roman.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PORT = 6900 + Math.floor(Math.random() * 90);
@@ -96,6 +97,18 @@ test('싱할라어·타밀어 글자 나누기: 모음 기호(결합 문자)가 
   assert.deepEqual(wordsOf(LANGS.si.ex.sent).map((w) => w.text), ['මම', 'උදේට', 'තේ', 'බොන්න', 'හරිම', 'කැමතියි']);
   assert.deepEqual(wordsOf('வணக்கம், நண்பா.').map((w) => w.text), ['வணக்கம்', 'நண்பா']);
   assert.deepEqual(parsePaste('안녕\nආයුබෝවන්'),[{ ko: '안녕', hi: 'ආයුබෝවන්' }]);
+});
+
+test('타밀어 로마자: 자리에 따른 유성음화·겹침 · 힌디어 결과는 그대로 · 예문 발음이 단어와 맞음', () => {
+  const T = { 'வணக்கம்': 'vanakkam', 'நன்றி': 'nandri', 'தமிழ்': 'tamizh', 'எனக்கு': 'enakku', 'பிடிக்கும்': 'pidikkum', 'காலையில்': 'kaalaiyil', 'மிகவும்': 'migavum', 'சாப்பாடு': 'saappaadu', 'பச்சை': 'pacchai', 'எங்கே': 'engee', 'வெற்றி': 'vetri', 'பஞ்சு': 'panju', 'குடிப்பது': 'kudippadu', 'தேநீர்': 'teeniir' };
+  for (const [ta, rom] of Object.entries(T)) assert.equal(romanizeWord(ta), rom, ta);
+  assert.equal(romanizeWord('வணக்கம்‌'), 'vanakkam'); // 사이·뒤에 낀 ZWNJ는 무시
+  assert.equal(romanizeWord('ஃபோன்'), 'foon');
+  // 힌디어는 그대로
+  const H = { 'चाय': 'chaay', 'नमस्ते': 'namaste', 'मैंने': 'maine', 'संबंध': 'sambandh', 'लिए': 'liye', 'पसंद': 'pasand', 'भारती': 'bhaarti' };
+  for (const [hi, rom] of Object.entries(H)) assert.equal(romanizeWord(hi), rom, hi);
+  for (const id of ['hi', 'ta']) assert.equal(romanizeWord(LANGS[id].ex.word), LANGS[id].ex.rom, `${id} 예문 발음`);
+  assert.equal(renderRoman('வணக்கம், நண்பா.'), '<span class="rw" data-i="0">vanakkam</span>, <span class="rw" data-i="1">nanbaa</span>.');
 });
 
 test('언어 바꾸기: 기록 파일이 따로, 서로 안 섞임', async () => {

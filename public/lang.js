@@ -20,7 +20,8 @@ export const LANGS = {
     alpha: 'अ→ह',                        // 단어장 정렬 이름
     db: 'hindi.db',                      // 기록 파일 이름 (예전부터 이 이름)
     rom: true,                           // 로마자 발음 줄
-    fold: false,                         // 단어장에서 대소문자 같은 단어로 볼지 (라틴 문자)
+    post: ['ने', 'को', 'से', 'में', 'तक'], // 따로 떨어진 후치사만. पर(그러나)·की(했다)는 동음이의어라 뺌
+    fold: false,                        // 단어장에서 대소문자 같은 단어로 볼지 (라틴 문자)
     gender: true,                        // 명사 성별(m/f) 표시를 쓰는지
     tagHint: '사격, 여격, 과거분사 등',
     tts: { locale: 'hi-IN', voices: { f: 'hi-IN-SwaraNeural', m: 'hi-IN-MadhurNeural' }, google: 'hi', sample: 'नमस्ते, आज मौसम बहुत अच्छा है।' }, // 소리: Azure 지역 코드·기본 음성(여성 f·남성 m), Google 언어 코드, 미리 듣기 문장
@@ -46,7 +47,8 @@ export const LANGS = {
     alpha: 'A→Z',
     db: 'spanish.db',
     rom: false,                          // 소리 나는 대로 읽어서 로마자 줄이 필요 없음
-    fold: true,                          // Me / me 를 같은 단어로
+    stress: true,                        // 강세 모음 아래 점 (강세 부호 없는 단어)
+    fold: true,                         // Me / me 를 같은 단어로
     gender: true,
     tagHint: '시제, 인칭, 재귀 등',
     tts: { locale: 'es-ES', voices: { f: 'es-ES-ElviraNeural', m: 'es-ES-AlvaroNeural' }, google: 'es', sample: 'Hola, hoy hace muy buen tiempo.' },
@@ -97,7 +99,7 @@ export const LANGS = {
     locale: 'ta',
     alpha: 'அ→ன',
     db: 'tamil.db',
-    rom: false,                          // 로마자 줄은 아직
+    rom: true,                           // 로마자 발음 줄 (타밀 문자 → 로마자, public/roman.js)
     fold: false,
     gender: false,                       // 명사에 남성·여성 문법 성이 없음 (사람·사물 구분은 동사 어미로)
     tagHint: '여격, 시제, 인칭 등',
@@ -108,7 +110,7 @@ export const LANGS = {
       phrase: 'தேநீர் குடிப்பது', phraseGloss: '차 마시기', span: 'மிகவும் பிடிக்கும்', one: 'காலையில்',
       from: 'எனக்கு', to: 'பிடிக்கும்', rangeA: 'தேநீர்', rangeB: 'குடிப்பது', cut: 'எனக்கு காலையில் / தேநீர் குடிப்பது / மிகவும் பிடிக்கும்',
       lemmaWord: 'போனேன்', lemmaGloss: '갔다', lemma: 'போ', tagWord: 'எனக்கு', tagGloss: '나에게', tag: '여격',
-      rom: '', far: 'ஒன்று … அல்லது', chips: '{எனக்கு + பிடிக்கும்}', chipNote: "'나에게 마음에 들다' 구조",
+      rom: 'teeniir', far: 'ஒன்று … அல்லது', chips: '{எனக்கு + பிடிக்கும்}', chipNote: "'나에게 마음에 들다' 구조",
     },
   },
 };

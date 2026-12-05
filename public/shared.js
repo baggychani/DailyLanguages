@@ -68,7 +68,7 @@ export function validDisplayName(s, max) {
 export const tagList = (s) => String(s ?? '').split(',').map((t) => t.trim()).filter(Boolean);
 
 /** 힌디어 문장을 단어 span으로 렌더링 (성별 배지 + 뜻 + 태그) */
-export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, showNoteDots = true } = {}) {
+export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, showNoteDots = true, word = null } = {}) {
   const map = new Map((anns || []).map((a) => [a.idx, a]));
   return tokenize(hi)
     .map((t) => {
@@ -76,6 +76,9 @@ export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, sh
       if (t.type === 'punct') return `<span class="p">${esc(t.text)}</span>`;
       const a = showAnn ? map.get(t.idx) : null;
       const cls = ['w'];
+      // 단어 꾸미기 훅(언어별): { cls, html } — html은 조각마다 esc 해서 만든 것
+      const deco = word ? word(t.text) : null;
+      if (deco?.cls) cls.push(deco.cls);
       if (a?.gloss) cls.push('hasgl');
       const hasNote = showNoteDots && !!a?.note;
       if (hasNote) cls.push('hasnote');
@@ -90,7 +93,7 @@ export function renderHindi(hi, anns = [], { showAnn = true, showTags = true, sh
         : tags ? `<span class="gl"><span class="gt">${tags}</span>${nd}</span>`
         : `<span class="gl">${nd}</span>`;
       // 뜻은 .wt 안에 넣어서 배지를 뺀 단어 글자 기준으로 가운데 정렬
-      return `<span class="${cls.join(' ')}" data-i="${t.idx}">${badge}<span class="wt">${esc(t.text)}${gloss}</span></span>`;
+      return `<span class="${cls.join(' ')}" data-i="${t.idx}">${badge}<span class="wt">${deco?.html ?? esc(t.text)}${gloss}</span></span>`;
     })
     .join('');
 }

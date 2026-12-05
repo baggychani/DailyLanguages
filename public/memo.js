@@ -519,7 +519,8 @@ let root;
 let pinnedChip = null;
 let pinnedSource = null;
 
-const wordText = (w) => w.querySelector('.wt').firstChild.textContent;
+// 단어 글자(뜻 줄 .gl 제외) — 강세 점 span이 끼어 있어도 전체 글자
+const wordText = (w) => [...w.querySelector('.wt').childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('gl'))).map((n) => n.textContent).join('');
 const sentOf = (sid) => $(`.sent[data-id="${sid}"]`, root);
 
 function chipReference(chip) {

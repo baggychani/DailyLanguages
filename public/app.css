@@ -4,6 +4,7 @@
   --card: #ffffff;
   --text: #37352f;
   --muted: #787774;
+  --post: #1f6fb8;
   --faint: #a5a49f;
   --line: rgba(55, 53, 47, 0.09);
   --hover: rgba(55, 53, 47, 0.06);
@@ -39,7 +40,7 @@
 /* 다크: theme.js가 <html data-theme="dark">로 정함 (시간·직접 선택·시스템) */
 :root[data-theme="dark"] {
     --bg: #191919; --side: #202020; --card: #262626;
-    --text: #e8e7e4; --muted: #9b9a97; --faint: #6b6a67;
+    --text: #e8e7e4; --muted: #9b9a97; --post: #6cb0f0; --faint: #6b6a67;
     --line: rgba(255, 255, 255, 0.08); --hover: rgba(255, 255, 255, 0.055); --press: rgba(255, 255, 255, 0.09);
     --accent-soft: rgba(35, 131, 226, 0.28);
     --pick: rgba(255, 255, 255, 0.12); --pick-ring: rgba(255, 255, 255, 0.3);
@@ -951,6 +952,8 @@ mark { background: rgba(255, 212, 0, 0.35); color: inherit; border-radius: 2px; 
   background: none; color: var(--muted); font: 500 12.5px var(--ui);
 }
 .vex-more:hover { background: var(--hover); color: var(--text); }
+.w.post .wt { color: var(--post); }
+.w .st { text-emphasis: dot; text-emphasis-position: under right; text-emphasis-color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
 .w.hl { background: rgba(255, 212, 0, 0.38); }
 :root[data-theme="dark"] .w.hl { background: rgba(255, 200, 0, 0.25); }
 .in.hi-in { font-family: var(--hi), var(--ui); font-size: 15px; }

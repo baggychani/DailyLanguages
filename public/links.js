@@ -70,7 +70,7 @@ function headPath(tip, from) {
  */
 let ctx2d;
 function inkBottom(wt, top, h) {
-  const text = [...wt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
+  const text = [...wt.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('gl'))).map((n) => n.textContent).join('').trim();
   ctx2d ??= document.createElement('canvas').getContext('2d');
   if (!text || !ctx2d) return top + h;
   const cs = getComputedStyle(wt);
